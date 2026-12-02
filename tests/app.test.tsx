@@ -34,6 +34,12 @@ describe('Algebrain application shell', () => {
     fireEvent.click(calcTab);
     expect(screen.getByText('Interactive Calculation Scratchpad')).toBeInTheDocument();
     expect(screen.getByTestId('calculator-output')).toHaveTextContent('= 0.75');
+
+    const labsTab = screen.getByRole('tab', { name: /Visual Labs/i });
+    fireEvent.click(labsTab);
+    expect(screen.getByRole('heading', { name: 'Visual Math Labs' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('tab', { name: /Unit Circle & Trig/i }));
+    expect(screen.getByText('Synchronized Sine Wave y = sin(theta)')).toBeInTheDocument();
   });
 
   it('opens the full Branch Explorer with chapters, intuition, and mental shortcuts', () => {

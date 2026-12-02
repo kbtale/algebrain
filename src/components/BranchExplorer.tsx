@@ -6,13 +6,14 @@ import {
   ArrowRight,
   BookOpen,
   CheckCircle2,
+  FlaskConical,
   GitBranch,
   Lightbulb,
   PenTool,
   Sparkles,
   Zap,
 } from 'lucide-react';
-import { PATHWAYS, type BranchItem } from '../data/branches';
+import { PATHWAYS, type BranchItem, type PathwayId } from '../data/branches';
 import {
   CURRICULUM_BY_SLUG,
   getPrerequisites,
@@ -21,12 +22,27 @@ import {
 } from '../data/curriculum';
 import { MathBlock } from './MathBlock';
 import { PracticeSolver } from './PracticeSolver';
+import type { VisualLabId } from './VisualLabs';
 
 interface BranchExplorerProps {
   branch: BranchItem;
   initialSectionId?: string | null;
   onBack: () => void;
   onNavigateBranch: (branch: BranchItem, sectionId?: string) => void;
+  onOpenLab?: (lab: VisualLabId) => void;
+}
+
+function labForPathway(pathway: PathwayId): VisualLabId {
+  switch (pathway) {
+    case 'geometry-trig':
+      return 'unit-circle';
+    case 'linear-cs':
+      return 'matrix';
+    case 'stats-decision':
+      return 'probability';
+    default:
+      return 'calculus';
+  }
 }
 
 export function BranchExplorer({
@@ -34,6 +50,7 @@ export function BranchExplorer({
   initialSectionId = null,
   onBack,
   onNavigateBranch,
+  onOpenLab,
 }: BranchExplorerProps) {
   const curriculum = CURRICULUM_BY_SLUG[branch.slug];
   const pathway = PATHWAYS.find((p) => p.id === branch.pathway);
@@ -75,6 +92,15 @@ export function BranchExplorer({
         </Button>
 
         <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
+          {onOpenLab && (
+            <Button
+              onClick={() => onOpenLab(labForPathway(branch.pathway))}
+              className="aero-btn-glass inline-flex min-h-9 items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold text-[#0369a1] cursor-pointer"
+            >
+              <FlaskConical className="h-3.5 w-3.5" aria-hidden="true" />
+              Open Visual Lab
+            </Button>
+          )}
           <span className="rounded-full bg-sky-100 px-3 py-1 text-[#0369a1]">
             {pathway?.label}
           </span>
