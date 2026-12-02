@@ -1,54 +1,65 @@
-# Algebrain 🧠
+# Algebrain
 
-Mathematics educational tool.
+Mathematics learning platform combining structured conceptual lessons, rapid mental calculation tricks, interactive visual labs, and step-by-step practice. Runs both as a modern web application and as an Electron desktop app with local SQLite persistence.
 
-## 🛠️ Stack
+## Stack
 
-- **Electron**
-- **Node.js**
-- **SQLite**
-- **HTML5** / **Vanilla CSS** / **JavaScript**
+- **Frontend:** React 19, TypeScript, Vite, Tailwind CSS, `@ui-sdk/react`, KaTeX
+- **Desktop Wrapper:** Electron with Windows 11 Mica support, `contextIsolation`, `ipcMain.handle` / `ipcRenderer.invoke`, and built-in `node:sqlite`
+- **Testing & Quality:** Vitest, Testing Library, ESLint
 
-## 🛠️ Getting Started
+## Getting Started
 
 ### Prerequisites
 
-- [Node.js](https://nodejs.org/) (Latest LTS recommended)
+- [Node.js](https://nodejs.org/) 24+ (LTS)
 
 ### Installation
 
-1. Clone the repository:
-   ```bash
-   git clone https://github.com/kbtale/algebrain.git
-   cd algebrain
-   ```
+```bash
+git clone https://github.com/kbtale/algebrain.git
+cd algebrain
+npm install
+```
 
-2. Install dependencies:
-   ```bash
-   npm install
-   ```
+### Development
 
-3. Initialize the local SQLite database:
-   ```bash
-   node scripts/init-db.js
-   ```
-
-### Running the App
-
-Launch the application:
+Run the web application:
 
 ```bash
+npm run dev
+```
+
+Run the Electron desktop application against the live Vite dev server:
+
+```bash
+npm run electron:dev
+```
+
+Build the production bundle and launch Electron:
+
+```bash
+npm run build
 npm start
 ```
 
-## 📂 Project Structure
+### Verification
 
-- `main.js`: Electron process & window management.
-- `db-logic.js`: Database query logic.
-- `sqlite-handling.js`: SQLite connection wrapper.
-- `public/`: Frontend assets.
-- `sql/`: Database schema.
+```bash
+npm run typecheck
+npm run lint
+npm test
+npm run build
+```
 
-## ⚖️ License
+## Project Structure
+
+- `src/`: Web-first React application, Frutiger Aero styles, KaTeX renderer, and curriculum data.
+- `electron/`: Hardened Electron main process, preload bridge, request/response IPC handlers, and parameterized SQLite database layer.
+- `public/images/`: Optimized WebP branch artwork and Aero backdrop.
+- `sql/`: SQLite schema and branch seed data.
+- `tests/`: Automated Vitest tests covering SQLite queries, IPC handlers, and UI components.
+
+## License
 
 This project is licensed under the MIT License.
