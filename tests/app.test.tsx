@@ -51,6 +51,9 @@ describe('Algebrain application shell', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Eigenvalues & Trace-Determinant Shortcut' }));
     expect(screen.getByText(/summing to the trace/i)).toBeInTheDocument();
 
+    fireEvent.click(screen.getByRole('button', { name: /Mark Mastered/i }));
+    expect(screen.getByRole('button', { name: 'Mastered' })).toBeInTheDocument();
+
     fireEvent.click(screen.getByRole('tab', { name: /Practice & Step Solver/i }));
     expect(screen.getByRole('button', { name: 'Check Answer' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /Show Hint 1/i }));

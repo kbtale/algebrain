@@ -23,10 +23,13 @@ import {
 import { MathBlock } from './MathBlock';
 import { PracticeSolver } from './PracticeSolver';
 import type { VisualLabId } from './VisualLabs';
+import { masteryLevelLabel, type MasteryState } from '../lib/mastery';
 
 interface BranchExplorerProps {
   branch: BranchItem;
   initialSectionId?: string | null;
+  mastery: MasteryState;
+  onRecordProgress: (sectionId: string, outcome: 'success' | 'needs-review' | 'mastered') => void;
   onBack: () => void;
   onNavigateBranch: (branch: BranchItem, sectionId?: string) => void;
   onOpenLab?: (lab: VisualLabId) => void;
@@ -48,6 +51,8 @@ function labForPathway(pathway: PathwayId): VisualLabId {
 export function BranchExplorer({
   branch,
   initialSectionId = null,
+  mastery,
+  onRecordProgress,
   onBack,
   onNavigateBranch,
   onOpenLab,
@@ -193,18 +198,32 @@ export function BranchExplorer({
                 <div className="space-y-1.5">
                   {chapter.sections.map((section) => {
                     const active = section.id === currentEntry.section.id;
+                    const level = mastery.sections[section.id]?.level ?? 0;
                     return (
                       <button
                         key={section.id}
                         type="button"
                         onClick={() => setActiveSectionId(section.id)}
-                        className={`w-full rounded-xl px-3 py-2.5 text-left text-xs font-semibold transition-colors cursor-pointer ${
+                        className={`flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-left text-xs font-semibold transition-colors cursor-pointer ${
                           active
                             ? 'aero-btn-primary text-white'
                             : 'border border-sky-900/10 bg-white/85 text-[#0b1f33] hover:border-sky-500/40 hover:bg-sky-50/70'
                         }`}
                       >
-                        {section.title}
+                        <span className="truncate">{section.title}</span>
+                        {level > 0 && (
+                          <span
+                            className={`shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
+                              active
+                                ? 'bg-white/25 text-white'
+                                : level >= 3
+                                  ? 'bg-emerald-100 text-emerald-800'
+                                  : 'bg-sky-100 text-[#0369a1]'
+                            }`}
+                          >
+                            {masteryLevelLabel(level)}
+                          </span>
+                        )}
                       </button>
                     );
                   })}
@@ -311,13 +330,24 @@ export function BranchExplorer({
                     <div className="inline-flex items-center gap-2 rounded-xl border border-teal-800/20 bg-teal-50 px-3.5 py-2 text-sm font-bold text-[#0f766e]">
                       Result: {currentEntry.section.workedAnswer}
                     </div>
-                    <Button
-                      onClick={() => setLessonMode('practice')}
-                      className="aero-btn-primary inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold cursor-pointer"
-                    >
-                      <PenTool className="h-3.5 w-3.5" aria-hidden="true" />
-                      Practice Similar Problems
-                    </Button>
+                    <div className="flex flex-wrap gap-2">
+                      <Button
+                        onClick={() => onRecordProgress(currentEntry.section.id, 'mastered')}
+                        className="aero-btn-glass inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold text-[#0f766e] cursor-pointer"
+                      >
+                        <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                        {(mastery.sections[currentEntry.section.id]?.level ?? 0) >= 4
+                          ? 'Mastered'
+                          : 'Mark Mastered (+40 XP)'}
+                      </Button>
+                      <Button
+                        onClick={() => setLessonMode('practice')}
+                        className="aero-btn-primary inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold cursor-pointer"
+                      >
+                        <PenTool className="h-3.5 w-3.5" aria-hidden="true" />
+                        Practice Similar Problems
+                      </Button>
+                    </div>
                   </div>
                 </div>
 
@@ -347,7 +377,11 @@ export function BranchExplorer({
               </TabsPanel>
 
               <TabsPanel value="practice" className="mt-5">
-                <PracticeSolver pathway={branch.pathway} branchName={branch.name} />
+                <PracticeSolver
+                  pathway={branch.pathway}
+                  branchName={branch.name}
+                  onSolved={() => onRecordProgress(currentEntry.section.id, 'success')}
+                />
               </TabsPanel>
             </Tabs>
           </article>
