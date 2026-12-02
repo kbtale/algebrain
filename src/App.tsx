@@ -29,6 +29,8 @@ import { SettingsDialog } from './components/SettingsDialog';
 import { SkillTreeView } from './components/SkillTreeView';
 import { PlacementDialog } from './components/PlacementDialog';
 import { BranchExplorer } from './components/BranchExplorer';
+import { MentalMathDojo } from './components/MentalMathDojo';
+import { CalculatorSuite } from './components/CalculatorSuite';
 
 type WorkspaceTab = 'curriculum' | 'mental-math' | 'labs' | 'calculator';
 type CurriculumViewMode = 'catalog' | 'skill-tree';
@@ -339,42 +341,7 @@ export function App() {
           </TabsPanel>
 
           <TabsPanel value="mental-math" className="mt-6">
-            <section className="aero-pane rounded-2xl p-6 sm:p-8">
-              <div className="flex items-center gap-2 text-xs font-semibold tracking-wide text-[#0f766e] uppercase">
-                <Zap className="h-4 w-4" aria-hidden="true" />
-                Mental Calculation & Mnemonics
-              </div>
-              <h2 className="mt-2 text-2xl font-bold text-[#0b1f33]">
-                Rapid Mental Calculation Dojo
-              </h2>
-              <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#2d4a66]">
-                Train structural arithmetic and higher-math shortcuts with full algebraic proofs
-                and timed fluency practice. Preview key identities right now:
-              </p>
-              <div className="mt-5 grid gap-4 md:grid-cols-3">
-                <div className="rounded-xl border border-sky-900/12 bg-white/90 p-4">
-                  <div className="text-xs font-semibold text-[#0369a1] uppercase">Squaring Ending in 5</div>
-                  <MathBlock expression="(10n + 5)^2 = 100n(n+1) + 25" display className="mt-2 text-sm" />
-                  <p className="mt-2 text-xs text-[#2d4a66]">
-                    For 65 squared: compute 6 x 7 = 42, then append 25 to get 4225.
-                  </p>
-                </div>
-                <div className="rounded-xl border border-sky-900/12 bg-white/90 p-4">
-                  <div className="text-xs font-semibold text-[#0369a1] uppercase">Percentage Symmetry</div>
-                  <MathBlock expression="x\%\text{ of }y = y\%\text{ of }x" display className="mt-2 text-sm" />
-                  <p className="mt-2 text-xs text-[#2d4a66]">
-                    Compute 18% of 50 as 50% of 18 = 9 immediately.
-                  </p>
-                </div>
-                <div className="rounded-xl border border-sky-900/12 bg-white/90 p-4">
-                  <div className="text-xs font-semibold text-[#0369a1] uppercase">Fast Square Root Estimate</div>
-                  <MathBlock expression="\sqrt{a^2 + r} \approx a + \frac{r}{2a}" display className="mt-2 text-sm" />
-                  <p className="mt-2 text-xs text-[#2d4a66]">
-                    Estimate sqrt(52) as 7 + 3/14 = 7.214 (actual 7.211).
-                  </p>
-                </div>
-              </div>
-            </section>
+            <MentalMathDojo />
           </TabsPanel>
 
           <TabsPanel value="labs" className="mt-6">
@@ -393,19 +360,7 @@ export function App() {
           </TabsPanel>
 
           <TabsPanel value="calculator" className="mt-6">
-            <section className="aero-pane rounded-2xl p-6 sm:p-8">
-              <div className="flex items-center gap-2 text-xs font-semibold tracking-wide text-[#0369a1] uppercase">
-                <Calculator className="h-4 w-4" aria-hidden="true" />
-                Calculation Suite
-              </div>
-              <h2 className="mt-2 text-2xl font-bold text-[#0b1f33]">
-                Scientific & Symbolic Scratchpad
-              </h2>
-              <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#2d4a66]">
-                Evaluate expressions with live KaTeX previews, exact rational fractions, and
-                step-by-step verification alongside any lesson or mental drill.
-              </p>
-            </section>
+            <CalculatorSuite />
           </TabsPanel>
         </Tabs>
       </div>

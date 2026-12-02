@@ -28,6 +28,12 @@ describe('Algebrain application shell', () => {
     const dojoTab = screen.getByRole('tab', { name: /Mental Math Dojo/i });
     fireEvent.click(dojoTab);
     expect(screen.getByText('Rapid Mental Calculation Dojo')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Squaring Numbers Ending in 5' })).toBeInTheDocument();
+
+    const calcTab = screen.getByRole('tab', { name: /Calculator/i });
+    fireEvent.click(calcTab);
+    expect(screen.getByText('Interactive Calculation Scratchpad')).toBeInTheDocument();
+    expect(screen.getByTestId('calculator-output')).toHaveTextContent('= 0.75');
   });
 
   it('opens the full Branch Explorer with chapters, intuition, and mental shortcuts', () => {
