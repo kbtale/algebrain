@@ -1,25 +1,61 @@
 {
   "name": "algebrain",
-  "version": "0.0.1",
-  "description": "Math learning tool built with Electron and SQLite.",
-  "main": "main.js",
+  "version": "0.1.0",
+  "description": "Mathematics learning platform with structured curriculum, step-by-step practice, mental math drills, and interactive visual labs.",
+  "type": "module",
+  "main": "electron/main.cjs",
   "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
     "start": "electron .",
-    "test": "electron ."
+    "electron:dev": "concurrently -k \"npm run dev\" \"wait-on http://localhost:5173 && electron . --dev\"",
+    "db:init": "node scripts/init-db.cjs",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:watch": "vitest"
   },
   "keywords": [
     "Math",
     "Algebra",
+    "Calculus",
+    "Mental Math",
     "Electron",
-    "SQLite",
-    "Windows Aero"
+    "React",
+    "Frutiger Aero"
   ],
   "author": "Carlos Bolívar",
   "license": "MIT",
-  "devDependencies": {
-    "electron": "^40.8.0"
-  },
   "dependencies": {
-    "sqlite3": "latest"
+    "@ui-sdk/core": "0.1.0-beta.23",
+    "@ui-sdk/react": "0.1.0-beta.23",
+    "katex": "^0.19.1",
+    "lucide-react": "^1.86.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@tailwindcss/vite": "^4.3.5",
+    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/react": "^16.3.3",
+    "@types/katex": "^0.16.8",
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "concurrently": "^10.1.0",
+    "electron": "^45.6.0",
+    "eslint": "^10.16.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "jsdom": "^31.0.1",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.74.0",
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2",
+    "wait-on": "^9.5.1"
   }
 }
