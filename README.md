@@ -19,7 +19,7 @@ Mathematics educational tool.
 
 1. Clone the repository:
    ```bash
-   git clone https://github.com/yourusername/algebrain.git
+   git clone https://github.com/kbtale/algebrain.git
    cd algebrain
    ```
 
@@ -28,12 +28,17 @@ Mathematics educational tool.
    npm install
    ```
 
+3. Initialize the local SQLite database:
+   ```bash
+   node scripts/init-db.js
+   ```
+
 ### Running the App
 
 Launch the application:
 
 ```bash
-npm test
+npm start
 ```
 
 ## 📂 Project Structure
