@@ -38,6 +38,11 @@ describe('Algebrain application shell', () => {
     expect(screen.getByText('Worked Derivation')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Eigenvalues & Trace-Determinant Shortcut' }));
     expect(screen.getByText(/summing to the trace/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('tab', { name: /Practice & Step Solver/i }));
+    expect(screen.getByRole('button', { name: 'Check Answer' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Show Hint 1/i }));
+    expect(screen.getByText(/Hint 1 \(Strategy\)/i)).toBeInTheDocument();
   });
 
   it('switches to the interactive Prerequisite Skill Tree view', () => {
