@@ -1,4 +1,3 @@
-// Content retrieval and display logic
 const cardStyle = window.setCardStyle || {
     0: (name, imgUrl) => {
         const div = document.createElement('div');
@@ -31,7 +30,7 @@ function showBranches (container){
 		for (let i = 0; i < branches.length; i++){
             const branch = branches[i];
             const slug = branch.BrName.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
-			let imageURL = './images/' + slug + '.png'; 
+			let imageURL = './images/' + slug + '.webp'; 
 			
             let card = cardStyle[0](branch.BrName, imageURL, branch.BrDescription);
 			let brId = branch.BranchID;
