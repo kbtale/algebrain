@@ -30,11 +30,21 @@ describe('Algebrain application shell', () => {
     expect(screen.getByText('Rapid Mental Calculation Dojo')).toBeInTheDocument();
   });
 
-  it('opens branch preview dialog on card click', () => {
+  it('opens the full Branch Explorer with chapters, intuition, and mental shortcuts', () => {
     render(<App />);
     fireEvent.click(screen.getByText('Linear Algebra with Computer Science Applications'));
-    expect(screen.getByText('Key Mathematical Relationship')).toBeInTheDocument();
-    expect(screen.getByText('Mental Calculation Shortcut')).toBeInTheDocument();
+    expect(screen.getByText('Why It Works (Intuition)')).toBeInTheDocument();
+    expect(screen.getByText('Mental Speed Trick & Mnemonic')).toBeInTheDocument();
+    expect(screen.getByText('Worked Derivation')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Eigenvalues & Trace-Determinant Shortcut' }));
+    expect(screen.getByText(/summing to the trace/i)).toBeInTheDocument();
+  });
+
+  it('switches to the interactive Prerequisite Skill Tree view', () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: /Explore Skill Tree/i }));
+    expect(screen.getByText('Tier 1: Foundations')).toBeInTheDocument();
+    expect(screen.getByText('Tier 4: Advanced & University')).toBeInTheDocument();
   });
 
   it('toggles high-clarity display setting via ui-sdk Switch', async () => {

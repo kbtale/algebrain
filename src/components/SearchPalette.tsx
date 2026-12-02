@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   Command,
   CommandEmpty,
@@ -7,6 +7,7 @@ import {
   CommandInput,
   CommandItem,
   CommandList,
+  CommandSeparator,
 } from '@ui-sdk/react/command';
 import {
   Dialog,
@@ -19,14 +20,16 @@ import {
 } from '@ui-sdk/react/dialog';
 import { Search, X } from 'lucide-react';
 import { PATHWAYS, type BranchItem } from '../data/branches';
+import { getAllSectionsIndex } from '../data/curriculum';
 
 interface SearchPaletteProps {
   branches: BranchItem[];
-  onSelectBranch: (branch: BranchItem) => void;
+  onSelectBranch: (branch: BranchItem, sectionId?: string) => void;
 }
 
 export function SearchPalette({ branches, onSelectBranch }: SearchPaletteProps) {
   const [open, setOpen] = useState(false);
+  const sectionsIndex = useMemo(() => getAllSectionsIndex(), []);
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -42,7 +45,7 @@ export function SearchPalette({ branches, onSelectBranch }: SearchPaletteProps) 
       <DialogContent className="aero-pane overflow-hidden rounded-2xl p-0 text-[#0b1f33]">
         <div className="flex items-center justify-between border-b border-sky-900/10 px-4 py-3">
           <DialogTitle className="text-sm font-semibold text-[#0b1f33]">
-            Quick Jump
+            Quick Jump to Branches & Concepts
           </DialogTitle>
           <DialogClose
             aria-label="Close search"
@@ -53,6 +56,15 @@ export function SearchPalette({ branches, onSelectBranch }: SearchPaletteProps) 
         </div>
         <Command
           onAction={(value) => {
+            if (value.startsWith('section:')) {
+              const [, branchSlug, sectionId] = value.split(':');
+              const match = branches.find((b) => b.slug === branchSlug);
+              if (match) {
+                onSelectBranch(match, sectionId);
+                setOpen(false);
+              }
+              return;
+            }
             const match = branches.find((b) => b.slug === value);
             if (match) {
               onSelectBranch(match);
@@ -63,15 +75,15 @@ export function SearchPalette({ branches, onSelectBranch }: SearchPaletteProps) 
           <div className="flex items-center gap-2.5 border-b border-sky-900/10 px-4 py-3">
             <Search className="h-4 w-4 shrink-0 text-[#0369a1]" aria-hidden="true" />
             <CommandInput
-              aria-label="Search mathematics branches"
-              placeholder="Search Calculus, Linear Algebra, Game Theory..."
+              aria-label="Search mathematics branches and concepts"
+              placeholder="Search Chain Rule, Eigenvalues, Vieta, Bayes, Rule of 72..."
               className="w-full bg-transparent text-sm text-[#0b1f33] placeholder:text-[#4b6782] focus:outline-none"
             />
           </div>
           <CommandEmpty className="px-4 py-8 text-center text-sm text-[#2d4a66]">
-            No matching branches found.
+            No matching branches or sections found.
           </CommandEmpty>
-          <CommandList className="max-h-80 overflow-y-auto p-2">
+          <CommandList className="max-h-96 overflow-y-auto p-2">
             {PATHWAYS.map((pathway) => {
               const items = branches.filter((b) => b.pathway === pathway.id);
               if (items.length === 0) {
@@ -97,6 +109,24 @@ export function SearchPalette({ branches, onSelectBranch }: SearchPaletteProps) 
                 </CommandGroup>
               );
             })}
+            <CommandSeparator className="my-2 border-t border-sky-900/10" />
+            <CommandGroup className="mb-2">
+              <CommandGroupLabel className="px-2.5 py-1.5 text-xs font-semibold tracking-wide text-[#0f766e] uppercase">
+                Sections & Concepts
+              </CommandGroupLabel>
+              {sectionsIndex.map((entry) => (
+                <CommandItem
+                  key={entry.sectionId}
+                  value={`section:${entry.branchSlug}:${entry.sectionId}`}
+                  className="flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-sm text-[#0b1f33] cursor-pointer data-highlighted:bg-sky-500/15"
+                >
+                  <span className="truncate font-medium">{entry.title}</span>
+                  <span className="shrink-0 rounded-full bg-teal-50 px-2 py-0.5 text-[11px] font-semibold text-[#0f766e]">
+                    {entry.branchName}
+                  </span>
+                </CommandItem>
+              ))}
+            </CommandGroup>
           </CommandList>
         </Command>
       </DialogContent>

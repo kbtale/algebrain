@@ -1,0 +1,284 @@
+import { useMemo, useState } from 'react';
+import { Button } from '@ui-sdk/react/button';
+import {
+  ArrowLeft,
+  ArrowRight,
+  BookOpen,
+  CheckCircle2,
+  GitBranch,
+  Lightbulb,
+  Sparkles,
+  Zap,
+} from 'lucide-react';
+import { PATHWAYS, type BranchItem } from '../data/branches';
+import {
+  CURRICULUM_BY_SLUG,
+  getPrerequisites,
+  getUnlockedBranches,
+  type LessonSection,
+} from '../data/curriculum';
+import { MathBlock } from './MathBlock';
+
+interface BranchExplorerProps {
+  branch: BranchItem;
+  initialSectionId?: string | null;
+  onBack: () => void;
+  onNavigateBranch: (branch: BranchItem, sectionId?: string) => void;
+}
+
+export function BranchExplorer({
+  branch,
+  initialSectionId = null,
+  onBack,
+  onNavigateBranch,
+}: BranchExplorerProps) {
+  const curriculum = CURRICULUM_BY_SLUG[branch.slug];
+  const pathway = PATHWAYS.find((p) => p.id === branch.pathway);
+  const prerequisites = useMemo(() => getPrerequisites(branch.slug), [branch.slug]);
+  const unlocks = useMemo(() => getUnlockedBranches(branch.slug), [branch.slug]);
+
+  const flatSections = useMemo(() => {
+    if (!curriculum) return [] as Array<{ chapterTitle: string; section: LessonSection }>;
+    return curriculum.chapters.flatMap((chapter) =>
+      chapter.sections.map((section) => ({ chapterTitle: chapter.title, section })),
+    );
+  }, [curriculum]);
+
+  const defaultSectionId =
+    (initialSectionId && flatSections.some((item) => item.section.id === initialSectionId)
+      ? initialSectionId
+      : flatSections[0]?.section.id) ?? '';
+
+  const [activeSectionId, setActiveSectionId] = useState<string>(defaultSectionId);
+
+  const currentIdx = Math.max(
+    0,
+    flatSections.findIndex((item) => item.section.id === activeSectionId),
+  );
+  const currentEntry = flatSections[currentIdx] ?? flatSections[0];
+  const prevEntry = currentIdx > 0 ? flatSections[currentIdx - 1] : null;
+  const nextEntry = currentIdx + 1 < flatSections.length ? flatSections[currentIdx + 1] : null;
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Button
+          onClick={onBack}
+          className="aero-btn-glass inline-flex min-h-10 items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold text-[#0b1f33] cursor-pointer"
+        >
+          <ArrowLeft className="h-4 w-4 text-[#0369a1]" aria-hidden="true" />
+          All Branches
+        </Button>
+
+        <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
+          <span className="rounded-full bg-sky-100 px-3 py-1 text-[#0369a1]">
+            {pathway?.label}
+          </span>
+          {curriculum && (
+            <>
+              <span className="rounded-full bg-white/90 px-3 py-1 text-[#0b1f33] border border-sky-900/12">
+                Tier {curriculum.tier}
+              </span>
+              <span className="rounded-full bg-teal-50 px-3 py-1 text-[#0f766e] border border-teal-800/15">
+                {curriculum.track}
+              </span>
+            </>
+          )}
+        </div>
+      </div>
+
+      <section className="aero-pane overflow-hidden rounded-2xl">
+        <div className="grid gap-5 p-5 sm:p-6 lg:grid-cols-[240px_1fr] lg:items-center">
+          <div className="h-40 overflow-hidden rounded-xl bg-slate-900 shadow-sm lg:h-44">
+            <img
+              src={branch.imageUrl}
+              alt={branch.name}
+              className="h-full w-full object-cover"
+            />
+          </div>
+
+          <div className="min-w-0 space-y-3">
+            <h2 className="text-2xl font-bold tracking-tight text-[#0b1f33] sm:text-3xl">
+              {branch.name}
+            </h2>
+            <p className="text-sm leading-relaxed text-[#2d4a66] sm:text-base">
+              {branch.description}
+            </p>
+
+            <div className="flex flex-wrap gap-4 pt-1 text-xs">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="inline-flex items-center gap-1 font-semibold text-[#2d4a66]">
+                  <GitBranch className="h-3.5 w-3.5 text-amber-600" aria-hidden="true" />
+                  Prerequisites:
+                </span>
+                {prerequisites.length === 0 ? (
+                  <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 font-semibold text-emerald-800">
+                    Entry point
+                  </span>
+                ) : (
+                  prerequisites.map((pre) => (
+                    <Button
+                      key={pre.slug}
+                      onClick={() => onNavigateBranch(pre)}
+                      className="rounded-full border border-amber-500/40 bg-amber-50 px-2.5 py-0.5 font-semibold text-amber-900 hover:bg-amber-100 cursor-pointer"
+                    >
+                      {pre.name}
+                    </Button>
+                  ))
+                )}
+              </div>
+
+              {unlocks.length > 0 && (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="font-semibold text-[#2d4a66]">Unlocks:</span>
+                  {unlocks.map((next) => (
+                    <Button
+                      key={next.slug}
+                      onClick={() => onNavigateBranch(next)}
+                      className="rounded-full border border-teal-600/35 bg-teal-50 px-2.5 py-0.5 font-semibold text-teal-900 hover:bg-teal-100 cursor-pointer"
+                    >
+                      {next.name}
+                    </Button>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {curriculum && currentEntry && (
+        <div className="grid gap-6 lg:grid-cols-[310px_1fr] lg:items-start">
+          <aside aria-label="Chapters and sections" className="aero-pane rounded-2xl p-4 space-y-4">
+            <div className="flex items-center gap-2 text-xs font-semibold tracking-wide text-[#0369a1] uppercase">
+              <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+              Course Syllabus ({flatSections.length} Sections)
+            </div>
+
+            {curriculum.chapters.map((chapter, chIndex) => (
+              <div key={chapter.id} className="space-y-2">
+                <div className="text-xs font-bold text-[#0b1f33]">
+                  Chapter {chIndex + 1}: {chapter.title}
+                </div>
+                <div className="space-y-1.5">
+                  {chapter.sections.map((section) => {
+                    const active = section.id === currentEntry.section.id;
+                    return (
+                      <button
+                        key={section.id}
+                        type="button"
+                        onClick={() => setActiveSectionId(section.id)}
+                        className={`w-full rounded-xl px-3 py-2.5 text-left text-xs font-semibold transition-colors cursor-pointer ${
+                          active
+                            ? 'aero-btn-primary text-white'
+                            : 'border border-sky-900/10 bg-white/85 text-[#0b1f33] hover:border-sky-500/40 hover:bg-sky-50/70'
+                        }`}
+                      >
+                        {section.title}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+          </aside>
+
+          <article className="aero-pane min-w-0 space-y-5 rounded-2xl p-5 sm:p-7">
+            <div className="border-b border-sky-900/10 pb-4">
+              <div className="text-xs font-semibold tracking-wide text-[#0369a1] uppercase">
+                {currentEntry.chapterTitle}
+              </div>
+              <h3 className="mt-1 text-xl font-bold text-[#0b1f33] sm:text-2xl">
+                {currentEntry.section.title}
+              </h3>
+              <p className="mt-1.5 text-sm leading-relaxed text-[#2d4a66]">
+                {currentEntry.section.summary}
+              </p>
+            </div>
+
+            <div className="overflow-x-auto rounded-2xl border border-sky-900/12 bg-sky-50/85 p-5 text-center">
+              <div className="mb-2 flex items-center justify-center gap-1.5 text-xs font-semibold tracking-wide text-[#0369a1] uppercase">
+                <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                Core Identity
+              </div>
+              <MathBlock
+                expression={currentEntry.section.formula}
+                display
+                className="text-base text-[#0b1f33] sm:text-lg"
+              />
+            </div>
+
+            <div className="grid gap-4 md:grid-cols-2">
+              <div className="rounded-2xl border border-sky-900/12 bg-white/92 p-4">
+                <div className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold tracking-wide text-[#0369a1] uppercase">
+                  <Lightbulb className="h-3.5 w-3.5" aria-hidden="true" />
+                  Why It Works (Intuition)
+                </div>
+                <p className="text-sm leading-relaxed text-[#0b1f33]">
+                  {currentEntry.section.intuition}
+                </p>
+              </div>
+
+              <div className="rounded-2xl border border-teal-800/18 bg-teal-50/85 p-4">
+                <div className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold tracking-wide text-[#0f766e] uppercase">
+                  <Zap className="h-3.5 w-3.5" aria-hidden="true" />
+                  Mental Speed Trick & Mnemonic
+                </div>
+                <p className="text-sm font-medium leading-relaxed text-[#0b1f33]">
+                  {currentEntry.section.mentalTrick}
+                </p>
+              </div>
+            </div>
+
+            <div className="rounded-2xl border border-sky-900/12 bg-white/95 p-5">
+              <div className="flex items-center gap-1.5 text-xs font-semibold tracking-wide text-[#0369a1] uppercase">
+                <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                Worked Derivation
+              </div>
+              <p className="mt-2 text-sm font-semibold text-[#0b1f33]">
+                {currentEntry.section.workedExamplePrompt}
+              </p>
+              <ol className="mt-3 space-y-2 text-sm text-[#2d4a66]">
+                {currentEntry.section.workedSteps.map((step, index) => (
+                  <li key={step} className="flex items-start gap-2.5">
+                    <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-sky-100 text-xs font-bold text-[#0369a1]">
+                      {index + 1}
+                    </span>
+                    <span className="leading-relaxed text-[#0b1f33]">{step}</span>
+                  </li>
+                ))}
+              </ol>
+              <div className="mt-4 inline-flex items-center gap-2 rounded-xl border border-teal-800/20 bg-teal-50 px-3.5 py-2 text-sm font-bold text-[#0f766e]">
+                Result: {currentEntry.section.workedAnswer}
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-sky-900/10 pt-4">
+              {prevEntry ? (
+                <Button
+                  onClick={() => setActiveSectionId(prevEntry.section.id)}
+                  className="aero-btn-glass inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold cursor-pointer"
+                >
+                  <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                  {prevEntry.section.title}
+                </Button>
+              ) : (
+                <span />
+              )}
+
+              {nextEntry && (
+                <Button
+                  onClick={() => setActiveSectionId(nextEntry.section.id)}
+                  className="aero-btn-primary inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold cursor-pointer"
+                >
+                  Next: {nextEntry.section.title}
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </Button>
+              )}
+            </div>
+          </article>
+        </div>
+      )}
+    </div>
+  );
+}
