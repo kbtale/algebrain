@@ -31,6 +31,7 @@ import { PlacementDialog } from './components/PlacementDialog';
 import { BranchExplorer } from './components/BranchExplorer';
 import { MentalMathDojo } from './components/MentalMathDojo';
 import { CalculatorSuite } from './components/CalculatorSuite';
+import { VisualLabs, type VisualLabId } from './components/VisualLabs';
 
 type WorkspaceTab = 'curriculum' | 'mental-math' | 'labs' | 'calculator';
 type CurriculumViewMode = 'catalog' | 'skill-tree';
@@ -42,6 +43,7 @@ export function App() {
   const [activePathway, setActivePathway] = useState<'all' | PathwayId>('all');
   const [selectedBranch, setSelectedBranch] = useState<BranchItem | null>(null);
   const [selectedSectionId, setSelectedSectionId] = useState<string | null>(null);
+  const [activeVisualLab, setActiveVisualLab] = useState<VisualLabId>('calculus');
   const [preferences, setPreferences] = useState<UserPreferences>(() => loadPreferences());
   const runtimeTarget = getRuntimeTarget();
 
@@ -79,6 +81,11 @@ export function App() {
     setWorkspaceTab('curriculum');
     setSelectedBranch(branch);
     setSelectedSectionId(sectionId ?? null);
+  }
+
+  function openVisualLab(lab: VisualLabId) {
+    setActiveVisualLab(lab);
+    setWorkspaceTab('labs');
   }
 
   return (
@@ -187,6 +194,7 @@ export function App() {
                   setSelectedSectionId(null);
                 }}
                 onNavigateBranch={openBranch}
+                onOpenLab={openVisualLab}
               />
             ) : (
               <>
@@ -345,18 +353,7 @@ export function App() {
           </TabsPanel>
 
           <TabsPanel value="labs" className="mt-6">
-            <section className="aero-pane rounded-2xl p-6 sm:p-8">
-              <div className="flex items-center gap-2 text-xs font-semibold tracking-wide text-[#0369a1] uppercase">
-                <FlaskConical className="h-4 w-4" aria-hidden="true" />
-                Interactive Sandboxes
-              </div>
-              <h2 className="mt-2 text-2xl font-bold text-[#0b1f33]">Visual Math Labs</h2>
-              <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#2d4a66]">
-                Explore mathematical relationships visually across functions, calculus tangents and
-                integrals, the trigonometric unit circle, 2x2 linear transformations, and
-                probability distributions.
-              </p>
-            </section>
+            <VisualLabs key={activeVisualLab} initialLab={activeVisualLab} />
           </TabsPanel>
 
           <TabsPanel value="calculator" className="mt-6">
