@@ -12,6 +12,7 @@ import {
   LayoutGrid,
   Monitor,
   Sparkles,
+  Trophy,
   Zap,
 } from 'lucide-react';
 import { BRANCHES, PATHWAYS, type BranchItem, type PathwayId } from './data/branches';
@@ -23,6 +24,14 @@ import {
   savePreferences,
   type UserPreferences,
 } from './lib/storage';
+import {
+  getBranchCompletionPercent,
+  getMasterySummary,
+  loadMasteryState,
+  recordSectionPractice,
+  saveMasteryState,
+  type MasteryState,
+} from './lib/mastery';
 import { MathBlock } from './components/MathBlock';
 import { SearchPalette } from './components/SearchPalette';
 import { SettingsDialog } from './components/SettingsDialog';
@@ -32,6 +41,8 @@ import { BranchExplorer } from './components/BranchExplorer';
 import { MentalMathDojo } from './components/MentalMathDojo';
 import { CalculatorSuite } from './components/CalculatorSuite';
 import { VisualLabs, type VisualLabId } from './components/VisualLabs';
+import { FormulaDrawer } from './components/FormulaDrawer';
+import { ReviewQueueDialog } from './components/ReviewQueueDialog';
 
 type WorkspaceTab = 'curriculum' | 'mental-math' | 'labs' | 'calculator';
 type CurriculumViewMode = 'catalog' | 'skill-tree';
@@ -45,6 +56,7 @@ export function App() {
   const [selectedSectionId, setSelectedSectionId] = useState<string | null>(null);
   const [activeVisualLab, setActiveVisualLab] = useState<VisualLabId>('calculus');
   const [preferences, setPreferences] = useState<UserPreferences>(() => loadPreferences());
+  const [mastery, setMastery] = useState<MasteryState>(() => loadMasteryState());
   const runtimeTarget = getRuntimeTarget();
 
   useEffect(() => {
@@ -69,6 +81,19 @@ export function App() {
     root.style.setProperty('--aero-bg-url', `url("${import.meta.env.BASE_URL}images/aero_bg.webp")`);
     savePreferences(preferences);
   }, [preferences]);
+
+  useEffect(() => {
+    saveMasteryState(mastery);
+  }, [mastery]);
+
+  const masterySummary = useMemo(() => getMasterySummary(mastery), [mastery]);
+
+  function handleRecordProgress(
+    sectionId: string,
+    outcome: 'success' | 'needs-review' | 'mastered',
+  ) {
+    setMastery((prev) => recordSectionPractice(prev, sectionId, outcome));
+  }
 
   const filteredBranches = useMemo(() => {
     if (activePathway === 'all') {
@@ -130,12 +155,15 @@ export function App() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2">
             <SearchPalette branches={branches} onSelectBranch={openBranch} />
+            <FormulaDrawer />
             <SettingsDialog
               preferences={preferences}
               onChange={setPreferences}
               runtimeTarget={runtimeTarget}
+              mastery={mastery}
+              onImportMastery={setMastery}
             />
           </div>
         </header>
@@ -189,6 +217,8 @@ export function App() {
                 key={`${selectedBranch.slug}:${selectedSectionId ?? 'first'}`}
                 branch={selectedBranch}
                 initialSectionId={selectedSectionId}
+                mastery={mastery}
+                onRecordProgress={handleRecordProgress}
                 onBack={() => {
                   setSelectedBranch(null);
                   setSelectedSectionId(null);
@@ -198,6 +228,27 @@ export function App() {
               />
             ) : (
               <>
+                <div className="aero-pane flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3 text-xs">
+                  <div className="flex flex-wrap items-center gap-4">
+                    <span className="inline-flex items-center gap-1.5 font-bold text-[#0b1f33]">
+                      <Trophy className="h-4 w-4 text-amber-600" aria-hidden="true" />
+                      {masterySummary.totalXp} XP
+                    </span>
+                    <span className="font-semibold text-[#2d4a66]">
+                      Mastered:{' '}
+                      <strong className="text-[#0f766e]">
+                        {masterySummary.masteredSections} / {masterySummary.totalSections}
+                      </strong>{' '}
+                      sections
+                    </span>
+                  </div>
+                  <ReviewQueueDialog
+                    mastery={mastery}
+                    branches={branches}
+                    onOpenSection={openBranch}
+                  />
+                </div>
+
                 <section className="aero-pane grid gap-6 rounded-2xl p-5 sm:p-6 lg:grid-cols-[1.25fr_1fr] lg:items-center">
                   <div className="min-w-0 space-y-3.5">
                     <div className="inline-flex items-center gap-1.5 rounded-full bg-sky-100 px-3 py-1 text-xs font-semibold text-[#0369a1]">
@@ -295,6 +346,7 @@ export function App() {
                         const curriculum = CURRICULUM_BY_SLUG[branch.slug];
                         const sectionCount =
                           curriculum?.chapters.reduce((sum, ch) => sum + ch.sections.length, 0) ?? 0;
+                        const completion = getBranchCompletionPercent(mastery, branch.slug);
 
                         return (
                           <button
@@ -337,6 +389,21 @@ export function App() {
                                 <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                                 <span>{branch.mentalHook}</span>
                               </div>
+
+                              {completion > 0 && (
+                                <div className="space-y-1 pt-1">
+                                  <div className="flex justify-between text-[11px] font-semibold text-[#0369a1]">
+                                    <span>Mastery</span>
+                                    <span>{completion}%</span>
+                                  </div>
+                                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-sky-900/10">
+                                    <div
+                                      className="h-full rounded-full bg-[#0f766e]"
+                                      style={{ width: `${completion}%` }}
+                                    />
+                                  </div>
+                                </div>
+                              )}
                             </div>
                           </button>
                         );
