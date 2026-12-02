@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Button } from '@ui-sdk/react/button';
+import { Tabs, TabsList, TabsPanel, TabsTab } from '@ui-sdk/react/tabs';
 import {
   ArrowLeft,
   ArrowRight,
@@ -7,6 +8,7 @@ import {
   CheckCircle2,
   GitBranch,
   Lightbulb,
+  PenTool,
   Sparkles,
   Zap,
 } from 'lucide-react';
@@ -18,6 +20,7 @@ import {
   type LessonSection,
 } from '../data/curriculum';
 import { MathBlock } from './MathBlock';
+import { PracticeSolver } from './PracticeSolver';
 
 interface BranchExplorerProps {
   branch: BranchItem;
@@ -50,6 +53,7 @@ export function BranchExplorer({
       : flatSections[0]?.section.id) ?? '';
 
   const [activeSectionId, setActiveSectionId] = useState<string>(defaultSectionId);
+  const [lessonMode, setLessonMode] = useState<'learn' | 'practice'>('learn');
 
   const currentIdx = Math.max(
     0,
@@ -184,98 +188,142 @@ export function BranchExplorer({
           </aside>
 
           <article className="aero-pane min-w-0 space-y-5 rounded-2xl p-5 sm:p-7">
-            <div className="border-b border-sky-900/10 pb-4">
-              <div className="text-xs font-semibold tracking-wide text-[#0369a1] uppercase">
-                {currentEntry.chapterTitle}
-              </div>
-              <h3 className="mt-1 text-xl font-bold text-[#0b1f33] sm:text-2xl">
-                {currentEntry.section.title}
-              </h3>
-              <p className="mt-1.5 text-sm leading-relaxed text-[#2d4a66]">
-                {currentEntry.section.summary}
-              </p>
-            </div>
-
-            <div className="overflow-x-auto rounded-2xl border border-sky-900/12 bg-sky-50/85 p-5 text-center">
-              <div className="mb-2 flex items-center justify-center gap-1.5 text-xs font-semibold tracking-wide text-[#0369a1] uppercase">
-                <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                Core Identity
-              </div>
-              <MathBlock
-                expression={currentEntry.section.formula}
-                display
-                className="text-base text-[#0b1f33] sm:text-lg"
-              />
-            </div>
-
-            <div className="grid gap-4 md:grid-cols-2">
-              <div className="rounded-2xl border border-sky-900/12 bg-white/92 p-4">
-                <div className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold tracking-wide text-[#0369a1] uppercase">
-                  <Lightbulb className="h-3.5 w-3.5" aria-hidden="true" />
-                  Why It Works (Intuition)
-                </div>
-                <p className="text-sm leading-relaxed text-[#0b1f33]">
-                  {currentEntry.section.intuition}
-                </p>
-              </div>
-
-              <div className="rounded-2xl border border-teal-800/18 bg-teal-50/85 p-4">
-                <div className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold tracking-wide text-[#0f766e] uppercase">
-                  <Zap className="h-3.5 w-3.5" aria-hidden="true" />
-                  Mental Speed Trick & Mnemonic
-                </div>
-                <p className="text-sm font-medium leading-relaxed text-[#0b1f33]">
-                  {currentEntry.section.mentalTrick}
-                </p>
-              </div>
-            </div>
-
-            <div className="rounded-2xl border border-sky-900/12 bg-white/95 p-5">
-              <div className="flex items-center gap-1.5 text-xs font-semibold tracking-wide text-[#0369a1] uppercase">
-                <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                Worked Derivation
-              </div>
-              <p className="mt-2 text-sm font-semibold text-[#0b1f33]">
-                {currentEntry.section.workedExamplePrompt}
-              </p>
-              <ol className="mt-3 space-y-2 text-sm text-[#2d4a66]">
-                {currentEntry.section.workedSteps.map((step, index) => (
-                  <li key={step} className="flex items-start gap-2.5">
-                    <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-sky-100 text-xs font-bold text-[#0369a1]">
-                      {index + 1}
-                    </span>
-                    <span className="leading-relaxed text-[#0b1f33]">{step}</span>
-                  </li>
-                ))}
-              </ol>
-              <div className="mt-4 inline-flex items-center gap-2 rounded-xl border border-teal-800/20 bg-teal-50 px-3.5 py-2 text-sm font-bold text-[#0f766e]">
-                Result: {currentEntry.section.workedAnswer}
-              </div>
-            </div>
-
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-sky-900/10 pt-4">
-              {prevEntry ? (
-                <Button
-                  onClick={() => setActiveSectionId(prevEntry.section.id)}
-                  className="aero-btn-glass inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold cursor-pointer"
+            <Tabs
+              value={lessonMode}
+              onValueChange={(val) => {
+                if (val === 'learn' || val === 'practice') {
+                  setLessonMode(val);
+                }
+              }}
+            >
+              <TabsList
+                aria-label="Lesson mode"
+                className="inline-flex flex-wrap gap-1.5 rounded-xl border border-sky-900/12 bg-sky-50/70 p-1"
+              >
+                <TabsTab
+                  value="learn"
+                  className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold text-[#2d4a66] cursor-pointer data-selected:bg-[#0284c7] data-selected:text-white"
                 >
-                  <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-                  {prevEntry.section.title}
-                </Button>
-              ) : (
-                <span />
-              )}
-
-              {nextEntry && (
-                <Button
-                  onClick={() => setActiveSectionId(nextEntry.section.id)}
-                  className="aero-btn-primary inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold cursor-pointer"
+                  <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+                  Learn & Derivation
+                </TabsTab>
+                <TabsTab
+                  value="practice"
+                  className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold text-[#2d4a66] cursor-pointer data-selected:bg-[#0284c7] data-selected:text-white"
                 >
-                  Next: {nextEntry.section.title}
-                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                </Button>
-              )}
-            </div>
+                  <PenTool className="h-3.5 w-3.5" aria-hidden="true" />
+                  Practice & Step Solver
+                </TabsTab>
+              </TabsList>
+
+              <TabsPanel value="learn" className="mt-5 space-y-5">
+                <div className="border-b border-sky-900/10 pb-4">
+                  <div className="text-xs font-semibold tracking-wide text-[#0369a1] uppercase">
+                    {currentEntry.chapterTitle}
+                  </div>
+                  <h3 className="mt-1 text-xl font-bold text-[#0b1f33] sm:text-2xl">
+                    {currentEntry.section.title}
+                  </h3>
+                  <p className="mt-1.5 text-sm leading-relaxed text-[#2d4a66]">
+                    {currentEntry.section.summary}
+                  </p>
+                </div>
+
+                <div className="overflow-x-auto rounded-2xl border border-sky-900/12 bg-sky-50/85 p-5 text-center">
+                  <div className="mb-2 flex items-center justify-center gap-1.5 text-xs font-semibold tracking-wide text-[#0369a1] uppercase">
+                    <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                    Core Identity
+                  </div>
+                  <MathBlock
+                    expression={currentEntry.section.formula}
+                    display
+                    className="text-base text-[#0b1f33] sm:text-lg"
+                  />
+                </div>
+
+                <div className="grid gap-4 md:grid-cols-2">
+                  <div className="rounded-2xl border border-sky-900/12 bg-white/92 p-4">
+                    <div className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold tracking-wide text-[#0369a1] uppercase">
+                      <Lightbulb className="h-3.5 w-3.5" aria-hidden="true" />
+                      Why It Works (Intuition)
+                    </div>
+                    <p className="text-sm leading-relaxed text-[#0b1f33]">
+                      {currentEntry.section.intuition}
+                    </p>
+                  </div>
+
+                  <div className="rounded-2xl border border-teal-800/18 bg-teal-50/85 p-4">
+                    <div className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold tracking-wide text-[#0f766e] uppercase">
+                      <Zap className="h-3.5 w-3.5" aria-hidden="true" />
+                      Mental Speed Trick & Mnemonic
+                    </div>
+                    <p className="text-sm font-medium leading-relaxed text-[#0b1f33]">
+                      {currentEntry.section.mentalTrick}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="rounded-2xl border border-sky-900/12 bg-white/95 p-5">
+                  <div className="flex items-center gap-1.5 text-xs font-semibold tracking-wide text-[#0369a1] uppercase">
+                    <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    Worked Derivation
+                  </div>
+                  <p className="mt-2 text-sm font-semibold text-[#0b1f33]">
+                    {currentEntry.section.workedExamplePrompt}
+                  </p>
+                  <ol className="mt-3 space-y-2 text-sm text-[#2d4a66]">
+                    {currentEntry.section.workedSteps.map((step, index) => (
+                      <li key={step} className="flex items-start gap-2.5">
+                        <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-sky-100 text-xs font-bold text-[#0369a1]">
+                          {index + 1}
+                        </span>
+                        <span className="leading-relaxed text-[#0b1f33]">{step}</span>
+                      </li>
+                    ))}
+                  </ol>
+                  <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+                    <div className="inline-flex items-center gap-2 rounded-xl border border-teal-800/20 bg-teal-50 px-3.5 py-2 text-sm font-bold text-[#0f766e]">
+                      Result: {currentEntry.section.workedAnswer}
+                    </div>
+                    <Button
+                      onClick={() => setLessonMode('practice')}
+                      className="aero-btn-primary inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold cursor-pointer"
+                    >
+                      <PenTool className="h-3.5 w-3.5" aria-hidden="true" />
+                      Practice Similar Problems
+                    </Button>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-sky-900/10 pt-4">
+                  {prevEntry ? (
+                    <Button
+                      onClick={() => setActiveSectionId(prevEntry.section.id)}
+                      className="aero-btn-glass inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold cursor-pointer"
+                    >
+                      <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                      {prevEntry.section.title}
+                    </Button>
+                  ) : (
+                    <span />
+                  )}
+
+                  {nextEntry && (
+                    <Button
+                      onClick={() => setActiveSectionId(nextEntry.section.id)}
+                      className="aero-btn-primary inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold cursor-pointer"
+                    >
+                      Next: {nextEntry.section.title}
+                      <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    </Button>
+                  )}
+                </div>
+              </TabsPanel>
+
+              <TabsPanel value="practice" className="mt-5">
+                <PracticeSolver pathway={branch.pathway} branchName={branch.name} />
+              </TabsPanel>
+            </Tabs>
           </article>
         </div>
       )}
