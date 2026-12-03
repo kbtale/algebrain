@@ -110,6 +110,19 @@ export function App() {
     setMastery((prev) => recordSectionPractice(prev, sectionId, outcome));
   }
 
+  function handleQueueReviewBranches(branchSlugs: string[]) {
+    setMastery((prev) => {
+      let next = prev;
+      for (const slug of branchSlugs) {
+        const firstSectionId = CURRICULUM_BY_SLUG[slug]?.chapters[0]?.sections[0]?.id;
+        if (firstSectionId) {
+          next = recordSectionPractice(next, firstSectionId, 'needs-review');
+        }
+      }
+      return next;
+    });
+  }
+
   const filteredBranches = useMemo(() => {
     if (activePathway === 'all') {
       return branches;
@@ -452,6 +465,7 @@ export function App() {
               onCompleteFocusSession={(mins) =>
                 setNotebook((prev) => recordFocusSession(prev, mins))
               }
+              onQueueReviewBranches={handleQueueReviewBranches}
             />
           </TabsPanel>
 

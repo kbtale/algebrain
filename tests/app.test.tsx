@@ -46,6 +46,13 @@ describe('Algebrain application shell', () => {
     expect(screen.getByRole('heading', { name: 'Study Tools & Recall Studio' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Reveal Answer' }));
     expect(screen.getByRole('button', { name: 'Good' })).toBeInTheDocument();
+
+    const examsTab = screen.getByRole('tab', { name: /Mock Exams/i });
+    fireEvent.click(examsTab);
+    fireEvent.click(screen.getByRole('button', { name: /Start 5-Question Mock Exam/i }));
+    expect(screen.getByText('Question 1 of 5')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Submit Exam/i }));
+    expect(screen.getByText('Mock Exam Report')).toBeInTheDocument();
   });
 
   it('opens the full Branch Explorer with chapters, intuition, and mental shortcuts', () => {

@@ -435,7 +435,8 @@ export function BranchExplorer({
 
               <TabsPanel value="practice" className="mt-5">
                 <PracticeSolver
-                  pathway={branch.pathway}
+                  key={branch.slug}
+                  branchSlug={branch.slug}
                   branchName={branch.name}
                   onSolved={() => onRecordProgress(currentEntry.section.id, 'success')}
                 />
