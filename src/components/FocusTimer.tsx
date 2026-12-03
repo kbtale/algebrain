@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Button } from '@ui-sdk/react/button';
-import { CheckCircle2, Pause, Play, RotateCcw, Timer } from 'lucide-react';
+import { CheckCircle2, Pause, Play, RotateCcw } from 'lucide-react';
 
 interface FocusTimerProps {
   sessionsCompleted: number;
@@ -59,9 +59,8 @@ export function FocusTimer({
   return (
     <div className="grid gap-6 lg:grid-cols-2">
       <div className="space-y-5 rounded-2xl border border-sky-900/12 bg-white/92 p-6 text-center">
-        <div className="inline-flex items-center gap-1.5 text-xs font-semibold tracking-wide text-[#0369a1] uppercase">
-          <Timer className="h-3.5 w-3.5" aria-hidden="true" />
-          Deep Focus Study Session
+        <div className="text-xs font-semibold tracking-wide text-[#0369a1] uppercase">
+          Focus Timer
         </div>
 
         <div className="flex flex-wrap justify-center gap-1.5">

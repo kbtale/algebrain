@@ -1,7 +1,7 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import { Button } from '@ui-sdk/react/button';
 import { Input } from '@ui-sdk/react/input';
-import { Calculator, Delete, History, Sparkles, Trash2 } from 'lucide-react';
+import { Delete, Trash2 } from 'lucide-react';
 import {
   evaluateCalculatorInput,
   type AngleMode,
@@ -71,15 +71,7 @@ export function CalculatorSuite() {
     <div className="grid gap-6 lg:grid-cols-[1.35fr_0.9fr] lg:items-start">
       <section className="aero-pane min-w-0 space-y-5 rounded-2xl p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-sky-900/10 pb-4">
-          <div>
-            <div className="inline-flex items-center gap-1.5 text-xs font-semibold tracking-wide text-[#0369a1] uppercase">
-              <Calculator className="h-3.5 w-3.5" aria-hidden="true" />
-              Scientific & Exact-Fraction Engine
-            </div>
-            <h2 className="mt-1 text-xl font-bold text-[#0b1f33]">
-              Interactive Calculation Scratchpad
-            </h2>
-          </div>
+          <h2 className="text-xl font-bold text-[#0b1f33]">Calculator</h2>
 
           <div className="flex items-center gap-1.5">
             <Button
@@ -187,8 +179,7 @@ export function CalculatorSuite() {
         </div>
 
         <div className="space-y-2 border-t border-sky-900/10 pt-4">
-          <div className="flex items-center gap-1.5 text-xs font-semibold tracking-wide text-[#0369a1] uppercase">
-            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+          <div className="text-xs font-semibold tracking-wide text-[#0369a1] uppercase">
             Quick Formula Templates
           </div>
           <div className="flex flex-wrap gap-2">
@@ -244,8 +235,7 @@ export function CalculatorSuite() {
 
         <section className="aero-pane rounded-2xl p-5">
           <div className="flex items-center justify-between gap-2">
-            <div className="inline-flex items-center gap-1.5 text-xs font-semibold tracking-wide text-[#0369a1] uppercase">
-              <History className="h-3.5 w-3.5" aria-hidden="true" />
+            <div className="text-xs font-semibold tracking-wide text-[#0369a1] uppercase">
               Calculation Tape
             </div>
             {history.length > 0 && (

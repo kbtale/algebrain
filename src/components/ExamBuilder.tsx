@@ -1,18 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Button } from '@ui-sdk/react/button';
 import { Input } from '@ui-sdk/react/input';
-import {
-  AlertTriangle,
-  ArrowLeft,
-  ArrowRight,
-  Award,
-  CheckCircle2,
-  ClipboardCheck,
-  Clock,
-  Flag,
-  RefreshCw,
-  XCircle,
-} from 'lucide-react';
+import { ArrowLeft, ArrowRight, CheckCircle2, XCircle } from 'lucide-react';
 import { PATHWAYS, type BranchItem, type PathwayId } from '../data/branches';
 import { buildExam, gradeExam, type BuiltExam, type ExamReport } from '../lib/examEngine';
 import { MathBlock } from './MathBlock';
@@ -122,18 +111,13 @@ export function ExamBuilder({
     return (
       <div className="space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-sky-900/12 bg-white/95 p-5">
-          <div className="flex items-center gap-3">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-sky-100 text-[#0369a1]">
-              <Award className="h-6 w-6" aria-hidden="true" />
+          <div>
+            <div className="text-xs font-semibold tracking-wide text-[#0369a1] uppercase">
+              Mock Exam Report
             </div>
-            <div>
-              <div className="text-xs font-semibold tracking-wide text-[#0369a1] uppercase">
-                Mock Exam Report
-              </div>
-              <h3 className="text-2xl font-bold text-[#0b1f33]">
-                {report.correctCount} / {report.total} Correct ({report.scorePercent}%)
-              </h3>
-            </div>
+            <h3 className="text-2xl font-bold text-[#0b1f33]">
+              {report.correctCount} / {report.total} Correct ({report.scorePercent}%)
+            </h3>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -143,9 +127,8 @@ export function ExamBuilder({
                   onQueueReviewBranches(report.missedBranchSlugs);
                   setQueuedNotice(true);
                 }}
-                className="aero-btn-primary inline-flex min-h-10 items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold cursor-pointer"
+                className="aero-btn-primary inline-flex min-h-10 items-center rounded-xl px-4 py-2 text-xs font-semibold cursor-pointer"
               >
-                <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
                 {queuedNotice
                   ? 'Added to Spaced Review Queue'
                   : `Queue ${report.missedBranchSlugs.length} Weak ${report.missedBranchSlugs.length === 1 ? 'Branch' : 'Branches'} for Review`}
@@ -153,9 +136,8 @@ export function ExamBuilder({
             )}
             <Button
               onClick={handleReset}
-              className="aero-btn-glass inline-flex min-h-10 items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold cursor-pointer"
+              className="aero-btn-glass inline-flex min-h-10 items-center rounded-xl px-4 py-2 text-xs font-semibold cursor-pointer"
             >
-              <RefreshCw className="h-3.5 w-3.5 text-[#0369a1]" aria-hidden="true" />
               New Exam
             </Button>
           </div>
@@ -274,28 +256,25 @@ export function ExamBuilder({
             {timerSeconds > 0 && (
               <span
                 aria-label="Exam time remaining"
-                className="inline-flex items-center gap-1 rounded-full border border-sky-900/15 bg-sky-50 px-3 py-1 text-xs font-bold text-[#0b1f33]"
+                className="rounded-full border border-sky-900/15 bg-sky-50 px-3 py-1 font-mono text-xs font-bold text-[#0b1f33]"
               >
-                <Clock className="h-3.5 w-3.5 text-[#0369a1]" aria-hidden="true" />
                 {formatClock(remainingSeconds)}
               </span>
             )}
             <Button
               onClick={() => toggleFlag(currentQ.id)}
-              className={`inline-flex min-h-9 items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-semibold cursor-pointer ${
+              className={`inline-flex min-h-9 items-center rounded-xl px-3 py-1.5 text-xs font-semibold cursor-pointer ${
                 isFlagged
                   ? 'border border-amber-500/50 bg-amber-100 text-amber-950'
                   : 'aero-btn-glass'
               }`}
             >
-              <Flag className="h-3.5 w-3.5" aria-hidden="true" />
               {isFlagged ? 'Flagged' : 'Flag'}
             </Button>
             <Button
               onClick={handleSubmitExam}
-              className="aero-btn-primary inline-flex min-h-9 items-center gap-1.5 rounded-xl px-4 py-1.5 text-xs font-semibold cursor-pointer"
+              className="aero-btn-primary inline-flex min-h-9 items-center rounded-xl px-4 py-1.5 text-xs font-semibold cursor-pointer"
             >
-              <ClipboardCheck className="h-3.5 w-3.5" aria-hidden="true" />
               Submit Exam
             </Button>
           </div>
@@ -380,10 +359,9 @@ export function ExamBuilder({
             ) : (
               <Button
                 onClick={handleSubmitExam}
-                className="aero-btn-primary inline-flex min-h-10 items-center gap-1.5 rounded-xl px-5 py-2 text-xs font-semibold cursor-pointer"
+                className="aero-btn-primary inline-flex min-h-10 items-center rounded-xl px-5 py-2 text-xs font-semibold cursor-pointer"
               >
                 Finish & Grade Exam
-                <ClipboardCheck className="h-3.5 w-3.5" aria-hidden="true" />
               </Button>
             )}
           </div>
@@ -493,9 +471,8 @@ export function ExamBuilder({
             <Button
               disabled={selectedSlugs.length === 0}
               onClick={handleStartExam}
-              className="aero-btn-primary flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold disabled:opacity-45 cursor-pointer"
+              className="aero-btn-primary flex min-h-11 w-full items-center justify-center rounded-xl px-5 py-2.5 text-sm font-semibold disabled:opacity-45 cursor-pointer"
             >
-              <ClipboardCheck className="h-4 w-4" aria-hidden="true" />
               Start {questionCount}-Question Mock Exam
             </Button>
             <p className="text-center text-[11px] text-[#2d4a66]">

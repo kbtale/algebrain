@@ -7,7 +7,7 @@ import {
   DrawerTitle,
   DrawerTrigger,
 } from '@ui-sdk/react/drawer';
-import { BookMarked, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { MNEMONIC_CARDS } from '../lib/mentalTricks';
 import { MathBlock } from './MathBlock';
 
@@ -16,10 +16,9 @@ export function FormulaDrawer() {
     <Drawer side="right">
       <DrawerTrigger
         aria-label="Formula and mnemonic sheet"
-        className="aero-btn-glass inline-flex min-h-10 items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-[#0b1f33] cursor-pointer"
+        className="aero-btn-glass inline-flex min-h-10 items-center rounded-xl px-3.5 py-2 text-sm font-medium text-[#0b1f33] cursor-pointer"
       >
-        <BookMarked className="h-4 w-4 text-[#0f766e]" aria-hidden="true" />
-        <span className="hidden lg:inline">Formulas</span>
+        Formulas
       </DrawerTrigger>
       <DrawerBackdrop />
       <DrawerContent className="aero-pane rounded-l-3xl p-5 text-[#0b1f33] shadow-2xl">

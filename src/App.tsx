@@ -1,23 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Button } from '@ui-sdk/react/button';
 import { Tabs, TabsList, TabsPanel, TabsTab } from '@ui-sdk/react/tabs';
-import {
-  BookOpen,
-  Brain,
-  Calculator,
-  Compass,
-  FlaskConical,
-  GitBranch,
-  Globe,
-  LayoutGrid,
-  Monitor,
-  NotebookPen,
-  Sparkles,
-  Trophy,
-  Zap,
-} from 'lucide-react';
 import { BRANCHES, PATHWAYS, type BranchItem, type PathwayId } from './data/branches';
-import { CURRICULUM_BY_SLUG, getCurriculumStats } from './data/curriculum';
+import { CURRICULUM_BY_SLUG } from './data/curriculum';
 import {
   getRuntimeTarget,
   loadBranches,
@@ -102,7 +87,6 @@ export function App() {
   }, [notebook]);
 
   const masterySummary = useMemo(() => getMasterySummary(mastery), [mastery]);
-  const curriculumStats = useMemo(() => getCurriculumStats(), []);
 
   function handleRecordProgress(
     sectionId: string,
@@ -145,7 +129,7 @@ export function App() {
   return (
     <div className="min-h-screen px-3 py-4 sm:px-6 sm:py-6">
       <div className="aero-shell mx-auto max-w-7xl rounded-3xl p-4 sm:p-6 lg:p-8">
-        <header className="flex flex-wrap items-center justify-between gap-4 border-b border-sky-900/10 pb-5">
+        <header className="flex flex-wrap items-center justify-between gap-4 border-b border-sky-900/10 pb-4">
           <div className="flex items-center gap-3">
             <button
               type="button"
@@ -155,33 +139,13 @@ export function App() {
                 setSelectedSectionId(null);
               }}
               aria-label="Algebrain home"
-              className="aero-btn-primary flex h-11 w-11 items-center justify-center rounded-2xl text-lg font-bold shadow-md cursor-pointer"
+              className="aero-btn-primary flex h-10 w-10 items-center justify-center rounded-xl text-base font-bold shadow-sm cursor-pointer"
             >
               <span aria-hidden="true">f(x)</span>
             </button>
-            <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-xl font-bold tracking-tight text-[#0b1f33] sm:text-2xl">
-                  Algebrain
-                </h1>
-                <span className="inline-flex items-center gap-1 rounded-full border border-sky-900/15 bg-white/80 px-2.5 py-0.5 text-xs font-semibold text-[#0369a1]">
-                  {runtimeTarget === 'desktop' ? (
-                    <>
-                      <Monitor className="h-3 w-3" aria-hidden="true" />
-                      Desktop
-                    </>
-                  ) : (
-                    <>
-                      <Globe className="h-3 w-3" aria-hidden="true" />
-                      Web
-                    </>
-                  )}
-                </span>
-              </div>
-              <p className="text-xs font-medium text-[#2d4a66] sm:text-sm">
-                Conceptual mastery and rapid mental mathematics
-              </p>
-            </div>
+            <h1 className="text-xl font-bold tracking-tight text-[#0b1f33] sm:text-2xl">
+              Algebrain
+            </h1>
           </div>
 
           <div className="flex items-center gap-2">
@@ -204,50 +168,45 @@ export function App() {
               setWorkspaceTab(next as WorkspaceTab);
             }
           }}
-          className="mt-6"
+          className="mt-5"
         >
           <TabsList
             aria-label="Algebrain workspace"
-            className="flex flex-wrap gap-2 rounded-2xl border border-sky-900/12 bg-white/65 p-1.5"
+            className="flex flex-wrap gap-1.5 rounded-2xl border border-sky-900/12 bg-white/65 p-1.5"
           >
             <TabsTab
               value="curriculum"
-              className="inline-flex min-h-10 items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold text-[#2d4a66] transition-colors cursor-pointer hover:bg-white/80 data-selected:bg-[#0284c7] data-selected:text-white data-selected:shadow-sm"
+              className="inline-flex min-h-9 items-center rounded-xl px-4 py-1.5 text-sm font-semibold text-[#2d4a66] transition-colors cursor-pointer hover:bg-white/80 data-selected:bg-[#0284c7] data-selected:text-white data-selected:shadow-sm"
             >
-              <BookOpen className="h-4 w-4" aria-hidden="true" />
               Curriculum
             </TabsTab>
             <TabsTab
               value="mental-math"
-              className="inline-flex min-h-10 items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold text-[#2d4a66] transition-colors cursor-pointer hover:bg-white/80 data-selected:bg-[#0284c7] data-selected:text-white data-selected:shadow-sm"
+              className="inline-flex min-h-9 items-center rounded-xl px-4 py-1.5 text-sm font-semibold text-[#2d4a66] transition-colors cursor-pointer hover:bg-white/80 data-selected:bg-[#0284c7] data-selected:text-white data-selected:shadow-sm"
             >
-              <Zap className="h-4 w-4" aria-hidden="true" />
-              Mental Math Dojo
+              Mental Math
             </TabsTab>
             <TabsTab
               value="study-tools"
-              className="inline-flex min-h-10 items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold text-[#2d4a66] transition-colors cursor-pointer hover:bg-white/80 data-selected:bg-[#0284c7] data-selected:text-white data-selected:shadow-sm"
+              className="inline-flex min-h-9 items-center rounded-xl px-4 py-1.5 text-sm font-semibold text-[#2d4a66] transition-colors cursor-pointer hover:bg-white/80 data-selected:bg-[#0284c7] data-selected:text-white data-selected:shadow-sm"
             >
-              <NotebookPen className="h-4 w-4" aria-hidden="true" />
               Study Tools
             </TabsTab>
             <TabsTab
               value="labs"
-              className="inline-flex min-h-10 items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold text-[#2d4a66] transition-colors cursor-pointer hover:bg-white/80 data-selected:bg-[#0284c7] data-selected:text-white data-selected:shadow-sm"
+              className="inline-flex min-h-9 items-center rounded-xl px-4 py-1.5 text-sm font-semibold text-[#2d4a66] transition-colors cursor-pointer hover:bg-white/80 data-selected:bg-[#0284c7] data-selected:text-white data-selected:shadow-sm"
             >
-              <FlaskConical className="h-4 w-4" aria-hidden="true" />
               Visual Labs
             </TabsTab>
             <TabsTab
               value="calculator"
-              className="inline-flex min-h-10 items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold text-[#2d4a66] transition-colors cursor-pointer hover:bg-white/80 data-selected:bg-[#0284c7] data-selected:text-white data-selected:shadow-sm"
+              className="inline-flex min-h-9 items-center rounded-xl px-4 py-1.5 text-sm font-semibold text-[#2d4a66] transition-colors cursor-pointer hover:bg-white/80 data-selected:bg-[#0284c7] data-selected:text-white data-selected:shadow-sm"
             >
-              <Calculator className="h-4 w-4" aria-hidden="true" />
               Calculator
             </TabsTab>
           </TabsList>
 
-          <TabsPanel value="curriculum" className="mt-6 space-y-6">
+          <TabsPanel value="curriculum" className="mt-5 space-y-5">
             {selectedBranch ? (
               <BranchExplorer
                 key={`${selectedBranch.slug}:${selectedSectionId ?? 'first'}`}
@@ -269,86 +228,34 @@ export function App() {
               <>
                 <div className="aero-pane flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3 text-xs">
                   <div className="flex flex-wrap items-center gap-4">
-                    <span className="inline-flex items-center gap-1.5 font-bold text-[#0b1f33]">
-                      <Trophy className="h-4 w-4 text-amber-600" aria-hidden="true" />
-                      {masterySummary.totalXp} XP
-                    </span>
+                    <span className="font-bold text-[#0b1f33]">{masterySummary.totalXp} XP</span>
                     <span className="font-semibold text-[#2d4a66]">
                       Mastered:{' '}
                       <strong className="text-[#0f766e]">
                         {masterySummary.masteredSections} / {masterySummary.totalSections}
                       </strong>{' '}
-                      sections
+                      lessons
                     </span>
                   </div>
-                  <ReviewQueueDialog
-                    mastery={mastery}
-                    branches={branches}
-                    onOpenSection={openBranch}
-                  />
+                  <div className="flex flex-wrap items-center gap-2">
+                    <PlacementDialog branches={branches} onOpenBranch={openBranch} />
+                    <Button
+                      onClick={() =>
+                        setCurriculumView((mode) =>
+                          mode === 'catalog' ? 'skill-tree' : 'catalog',
+                        )
+                      }
+                      className="aero-btn-glass inline-flex min-h-9 items-center rounded-xl px-3.5 py-1.5 text-xs font-semibold cursor-pointer"
+                    >
+                      {curriculumView === 'catalog' ? 'Skill Tree' : 'Branch Catalog'}
+                    </Button>
+                    <ReviewQueueDialog
+                      mastery={mastery}
+                      branches={branches}
+                      onOpenSection={openBranch}
+                    />
+                  </div>
                 </div>
-
-                <section className="aero-pane grid gap-6 rounded-2xl p-5 sm:p-6 lg:grid-cols-[1.25fr_1fr] lg:items-center">
-                  <div className="min-w-0 space-y-3.5">
-                    <div className="inline-flex items-center gap-1.5 rounded-full bg-sky-100 px-3 py-1 text-xs font-semibold text-[#0369a1]">
-                      <Compass className="h-3.5 w-3.5" aria-hidden="true" />
-                      {curriculumStats.branches} Branches, {curriculumStats.chapters} Chapters,{' '}
-                      {curriculumStats.sections} Lessons
-                    </div>
-                    <h2 className="text-2xl font-bold tracking-tight text-[#0b1f33] sm:text-3xl">
-                      Understand why formulas work, then calculate them fast in your head.
-                    </h2>
-                    <p className="max-w-2xl text-sm leading-relaxed text-[#2d4a66] sm:text-base">
-                      Every branch pairs clear mathematical derivations with structural shortcuts,
-                      mnemonics, and active practice from arithmetic foundations through multivariable
-                      calculus, linear algebra, and game theory.
-                    </p>
-                    <div className="flex flex-wrap items-center gap-2.5 pt-1">
-                      <PlacementDialog branches={branches} onOpenBranch={openBranch} />
-                      <Button
-                        onClick={() =>
-                          setCurriculumView((mode) =>
-                            mode === 'catalog' ? 'skill-tree' : 'catalog',
-                          )
-                        }
-                        className="aero-btn-glass inline-flex min-h-10 items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold cursor-pointer"
-                      >
-                        {curriculumView === 'catalog' ? (
-                          <>
-                            <GitBranch className="h-4 w-4 text-[#0369a1]" aria-hidden="true" />
-                            Explore Skill Tree
-                          </>
-                        ) : (
-                          <>
-                            <LayoutGrid className="h-4 w-4 text-[#0369a1]" aria-hidden="true" />
-                            Show Branch Catalog
-                          </>
-                        )}
-                      </Button>
-                    </div>
-                  </div>
-
-                  <div className="min-w-0 rounded-2xl border border-sky-900/15 bg-gradient-to-br from-sky-50/95 via-white to-teal-50/90 p-4 shadow-sm sm:p-5">
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold tracking-wide text-[#0369a1] uppercase">
-                      <span className="inline-flex items-center gap-1.5">
-                        <Brain className="h-3.5 w-3.5" aria-hidden="true" />
-                        Algebraic Mental Trick
-                      </span>
-                      <span className="text-[#0f766e]">Difference of Squares</span>
-                    </div>
-                    <div className="mt-3 overflow-x-auto rounded-xl bg-white/90 px-3 py-2.5 text-center shadow-inner">
-                      <MathBlock
-                        expression="47 \times 53 = (50 - 3)(50 + 3) = 50^2 - 3^2 = 2491"
-                        display
-                        className="text-sm text-[#0b1f33] sm:text-base"
-                      />
-                    </div>
-                    <p className="mt-2.5 text-xs leading-relaxed text-[#2d4a66]">
-                      Spotting the midpoint 50 turns a two-digit multiplication into one square minus
-                      another in under two seconds.
-                    </p>
-                  </div>
-                </section>
 
                 {curriculumView === 'skill-tree' ? (
                   <SkillTreeView branches={branches} onOpenBranch={openBranch} />
@@ -425,9 +332,8 @@ export function App() {
                                 <MathBlock expression={branch.formula} className="text-sm text-[#0b1f33]" />
                               </div>
 
-                              <div className="flex items-start gap-1.5 text-xs font-medium text-[#0f766e]">
-                                <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                                <span>{branch.mentalHook}</span>
+                              <div className="text-xs font-medium text-[#0f766e]">
+                                {branch.mentalHook}
                               </div>
 
                               {completion > 0 && (

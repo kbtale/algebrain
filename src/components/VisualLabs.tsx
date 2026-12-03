@@ -2,7 +2,6 @@ import { useMemo, useState } from 'react';
 import { Button } from '@ui-sdk/react/button';
 import { Input } from '@ui-sdk/react/input';
 import { Tabs, TabsList, TabsPanel, TabsTab } from '@ui-sdk/react/tabs';
-import { Activity, BarChart3, Compass, FlaskConical, Grid3X3 } from 'lucide-react';
 import {
   analyzeFunctionAtPoint,
   analyzeMatrix2x2,
@@ -810,19 +809,7 @@ export function VisualLabs({ initialLab = 'calculus' }: VisualLabsProps) {
 
   return (
     <section className="aero-pane space-y-5 rounded-2xl p-5 sm:p-6">
-      <div>
-        <div className="inline-flex items-center gap-1.5 text-xs font-semibold tracking-wide text-[#0369a1] uppercase">
-          <FlaskConical className="h-3.5 w-3.5" aria-hidden="true" />
-          Interactive Visual Intuition
-        </div>
-        <h2 className="mt-1 text-2xl font-bold tracking-tight text-[#0b1f33]">
-          Visual Math Labs
-        </h2>
-        <p className="mt-1 text-sm text-[#2d4a66]">
-          Manipulate tangents, integrals, unit circle angles, 2x2 matrices, Normal curves, and
-          strategic payoff matrices in real time.
-        </p>
-      </div>
+      <h2 className="text-xl font-bold tracking-tight text-[#0b1f33]">Visual Labs</h2>
 
       <Tabs
         value={activeLab}
@@ -836,30 +823,26 @@ export function VisualLabs({ initialLab = 'calculus' }: VisualLabsProps) {
         >
           <TabsTab
             value="calculus"
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold text-[#2d4a66] cursor-pointer data-selected:bg-[#0284c7] data-selected:text-white"
+            className="inline-flex min-h-9 items-center rounded-lg px-3.5 py-1.5 text-xs font-semibold text-[#2d4a66] cursor-pointer data-selected:bg-[#0284c7] data-selected:text-white"
           >
-            <Activity className="h-3.5 w-3.5" aria-hidden="true" />
             Calculus Plotter
           </TabsTab>
           <TabsTab
             value="unit-circle"
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold text-[#2d4a66] cursor-pointer data-selected:bg-[#0284c7] data-selected:text-white"
+            className="inline-flex min-h-9 items-center rounded-lg px-3.5 py-1.5 text-xs font-semibold text-[#2d4a66] cursor-pointer data-selected:bg-[#0284c7] data-selected:text-white"
           >
-            <Compass className="h-3.5 w-3.5" aria-hidden="true" />
             Unit Circle & Trig
           </TabsTab>
           <TabsTab
             value="matrix"
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold text-[#2d4a66] cursor-pointer data-selected:bg-[#0284c7] data-selected:text-white"
+            className="inline-flex min-h-9 items-center rounded-lg px-3.5 py-1.5 text-xs font-semibold text-[#2d4a66] cursor-pointer data-selected:bg-[#0284c7] data-selected:text-white"
           >
-            <Grid3X3 className="h-3.5 w-3.5" aria-hidden="true" />
             2x2 Matrix Space
           </TabsTab>
           <TabsTab
             value="probability"
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold text-[#2d4a66] cursor-pointer data-selected:bg-[#0284c7] data-selected:text-white"
+            className="inline-flex min-h-9 items-center rounded-lg px-3.5 py-1.5 text-xs font-semibold text-[#2d4a66] cursor-pointer data-selected:bg-[#0284c7] data-selected:text-white"
           >
-            <BarChart3 className="h-3.5 w-3.5" aria-hidden="true" />
             Probability & Game Theory
           </TabsTab>
         </TabsList>
