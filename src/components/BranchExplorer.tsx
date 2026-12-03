@@ -2,17 +2,21 @@ import { useMemo, useState } from 'react';
 import { Button } from '@ui-sdk/react/button';
 import { Tabs, TabsList, TabsPanel, TabsTab } from '@ui-sdk/react/tabs';
 import {
+  AlertTriangle,
   ArrowLeft,
   ArrowRight,
   Bookmark,
   BookOpen,
   CheckCircle2,
+  Download,
   FlaskConical,
   GitBranch,
+  HelpCircle,
   Lightbulb,
   NotebookPen,
   PenTool,
   Sparkles,
+  XCircle,
   Zap,
 } from 'lucide-react';
 import { PATHWAYS, type BranchItem, type PathwayId } from '../data/branches';
@@ -22,6 +26,7 @@ import {
   getUnlockedBranches,
   type LessonSection,
 } from '../data/curriculum';
+import { downloadBranchCheatSheet } from '../lib/cheatSheet';
 import { MathBlock } from './MathBlock';
 import { PracticeSolver } from './PracticeSolver';
 import { MathScratchpad } from './MathScratchpad';
@@ -87,6 +92,8 @@ export function BranchExplorer({
   const [activeSectionId, setActiveSectionId] = useState<string>(defaultSectionId);
   const [lessonMode, setLessonMode] = useState<'learn' | 'practice'>('learn');
   const [showScratchpad, setShowScratchpad] = useState(false);
+  const [exampleLevel, setExampleLevel] = useState<'foundational' | 'challenge'>('foundational');
+  const [conceptAnswers, setConceptAnswers] = useState<Record<string, number>>({});
 
   const currentIdx = Math.max(
     0,
@@ -95,6 +102,11 @@ export function BranchExplorer({
   const currentEntry = flatSections[currentIdx] ?? flatSections[0];
   const prevEntry = currentIdx > 0 ? flatSections[currentIdx - 1] : null;
   const nextEntry = currentIdx + 1 < flatSections.length ? flatSections[currentIdx + 1] : null;
+
+  function selectSection(sectionId: string) {
+    setActiveSectionId(sectionId);
+    setExampleLevel('foundational');
+  }
 
   return (
     <div className="space-y-6">
@@ -195,7 +207,10 @@ export function BranchExplorer({
 
       {curriculum && currentEntry && (
         <div className="grid gap-6 lg:grid-cols-[310px_1fr] lg:items-start">
-          <aside aria-label="Chapters and sections" className="aero-pane rounded-2xl p-4 space-y-4">
+          <aside
+            aria-label="Chapters and sections"
+            className="aero-pane min-w-0 rounded-2xl p-4 space-y-4"
+          >
             <div className="flex items-center gap-2 text-xs font-semibold tracking-wide text-[#0369a1] uppercase">
               <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
               Course Syllabus ({flatSections.length} Sections)
@@ -214,7 +229,7 @@ export function BranchExplorer({
                       <button
                         key={section.id}
                         type="button"
-                        onClick={() => setActiveSectionId(section.id)}
+                        onClick={() => selectSection(section.id)}
                         className={`flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-left text-xs font-semibold transition-colors cursor-pointer ${
                           active
                             ? 'aero-btn-primary text-white'
@@ -294,6 +309,13 @@ export function BranchExplorer({
                     <PenTool className="h-3.5 w-3.5" aria-hidden="true" />
                     {showScratchpad ? 'Hide Scratchpad' : 'Scratchpad'}
                   </Button>
+                  <Button
+                    onClick={() => downloadBranchCheatSheet(branch, curriculum, notebook)}
+                    className="aero-btn-glass inline-flex min-h-9 items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold cursor-pointer"
+                  >
+                    <Download className="h-3.5 w-3.5 text-[#0369a1]" aria-hidden="true" />
+                    Export Study Guide
+                  </Button>
                 </div>
               </div>
 
@@ -350,48 +372,191 @@ export function BranchExplorer({
                   </div>
                 </div>
 
-                <div className="rounded-2xl border border-sky-900/12 bg-white/95 p-5">
+                <div className="rounded-2xl border border-sky-900/12 bg-white/92 p-5 space-y-2.5">
                   <div className="flex items-center gap-1.5 text-xs font-semibold tracking-wide text-[#0369a1] uppercase">
-                    <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                    Worked Derivation
+                    <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+                    Deep Conceptual Walkthrough
                   </div>
-                  <p className="mt-2 text-sm font-semibold text-[#0b1f33]">
-                    {currentEntry.section.workedExamplePrompt}
-                  </p>
-                  <ol className="mt-3 space-y-2 text-sm text-[#2d4a66]">
-                    {currentEntry.section.workedSteps.map((step, index) => (
-                      <li key={step} className="flex items-start gap-2.5">
-                        <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-sky-100 text-xs font-bold text-[#0369a1]">
-                          {index + 1}
-                        </span>
-                        <span className="leading-relaxed text-[#0b1f33]">{step}</span>
+                  {currentEntry.section.deepExplanation.map((paragraph) => (
+                    <p key={paragraph} className="text-sm leading-relaxed text-[#0b1f33]">
+                      {paragraph}
+                    </p>
+                  ))}
+                </div>
+
+                <div className="rounded-2xl border border-amber-500/30 bg-amber-50/75 p-4 space-y-2">
+                  <div className="flex items-center gap-1.5 text-xs font-semibold tracking-wide text-amber-900 uppercase">
+                    <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
+                    Common Pitfalls & Sanity Checks
+                  </div>
+                  <ul className="space-y-1.5 text-sm text-[#0b1f33]">
+                    {currentEntry.section.commonPitfalls.map((pitfall) => (
+                      <li key={pitfall} className="flex items-start gap-2">
+                        <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-amber-700" />
+                        <span className="leading-relaxed">{pitfall}</span>
                       </li>
                     ))}
-                  </ol>
-                  <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-                    <div className="inline-flex items-center gap-2 rounded-xl border border-teal-800/20 bg-teal-50 px-3.5 py-2 text-sm font-bold text-[#0f766e]">
-                      Result: {currentEntry.section.workedAnswer}
+                  </ul>
+                </div>
+
+                <div className="rounded-2xl border border-sky-900/12 bg-white/95 p-5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5 text-xs font-semibold tracking-wide text-[#0369a1] uppercase">
+                      <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      Worked Derivation
                     </div>
-                    <div className="flex flex-wrap gap-2">
-                      <Button
-                        onClick={() => onRecordProgress(currentEntry.section.id, 'mastered')}
-                        className="aero-btn-glass inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold text-[#0f766e] cursor-pointer"
+                    <div className="inline-flex gap-1 rounded-lg border border-sky-900/12 bg-sky-50/75 p-0.5">
+                      <button
+                        type="button"
+                        onClick={() => setExampleLevel('foundational')}
+                        className={`rounded-md px-2.5 py-1 text-xs font-semibold cursor-pointer ${
+                          exampleLevel === 'foundational'
+                            ? 'bg-[#0284c7] text-white'
+                            : 'text-[#2d4a66]'
+                        }`}
                       >
-                        <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                        {(mastery.sections[currentEntry.section.id]?.level ?? 0) >= 4
-                          ? 'Mastered'
-                          : 'Mark Mastered (+40 XP)'}
-                      </Button>
-                      <Button
-                        onClick={() => setLessonMode('practice')}
-                        className="aero-btn-primary inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold cursor-pointer"
+                        Foundational Example
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setExampleLevel('challenge')}
+                        className={`rounded-md px-2.5 py-1 text-xs font-semibold cursor-pointer ${
+                          exampleLevel === 'challenge'
+                            ? 'bg-[#0284c7] text-white'
+                            : 'text-[#2d4a66]'
+                        }`}
                       >
-                        <PenTool className="h-3.5 w-3.5" aria-hidden="true" />
-                        Practice Similar Problems
-                      </Button>
+                        Challenge Example
+                      </button>
                     </div>
                   </div>
+                  {exampleLevel === 'foundational' ? (
+                    <>
+                      <p className="mt-2.5 text-sm font-semibold text-[#0b1f33]">
+                        {currentEntry.section.workedExamplePrompt}
+                      </p>
+                      <ol className="mt-3 space-y-2 text-sm text-[#2d4a66]">
+                        {currentEntry.section.workedSteps.map((step, index) => (
+                          <li key={step} className="flex items-start gap-2.5">
+                            <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-sky-100 text-xs font-bold text-[#0369a1]">
+                              {index + 1}
+                            </span>
+                            <span className="leading-relaxed text-[#0b1f33]">{step}</span>
+                          </li>
+                        ))}
+                      </ol>
+                      <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+                        <div className="inline-flex items-center gap-2 rounded-xl border border-teal-800/20 bg-teal-50 px-3.5 py-2 text-sm font-bold text-[#0f766e]">
+                          Result: {currentEntry.section.workedAnswer}
+                        </div>
+                        <div className="flex flex-wrap gap-2">
+                          <Button
+                            onClick={() => onRecordProgress(currentEntry.section.id, 'mastered')}
+                            className="aero-btn-glass inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold text-[#0f766e] cursor-pointer"
+                          >
+                            <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                            {(mastery.sections[currentEntry.section.id]?.level ?? 0) >= 4
+                              ? 'Mastered'
+                              : 'Mark Mastered (+40 XP)'}
+                          </Button>
+                          <Button
+                            onClick={() => setLessonMode('practice')}
+                            className="aero-btn-primary inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold cursor-pointer"
+                          >
+                            <PenTool className="h-3.5 w-3.5" aria-hidden="true" />
+                            Practice Similar Problems
+                          </Button>
+                        </div>
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <p className="mt-2.5 text-sm font-semibold text-[#0b1f33]">
+                        {currentEntry.section.challengeExample.prompt}
+                      </p>
+                      <ol className="mt-3 space-y-2 text-sm text-[#2d4a66]">
+                        {currentEntry.section.challengeExample.steps.map((step, index) => (
+                          <li key={step} className="flex items-start gap-2.5">
+                            <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-teal-100 text-xs font-bold text-[#0f766e]">
+                              {index + 1}
+                            </span>
+                            <span className="leading-relaxed text-[#0b1f33]">{step}</span>
+                          </li>
+                        ))}
+                      </ol>
+                      <div className="mt-4 inline-flex items-center gap-2 rounded-xl border border-teal-800/20 bg-teal-50 px-3.5 py-2 text-sm font-bold text-[#0f766e]">
+                        Challenge Result: {currentEntry.section.challengeExample.answer}
+                      </div>
+                    </>
+                  )}
                 </div>
+
+                {(() => {
+                  const secId = currentEntry.section.id;
+                  const check = currentEntry.section.conceptCheck;
+                  const chosenIdx = conceptAnswers[secId];
+                  const answered = chosenIdx !== undefined;
+                  const isRight = chosenIdx === check.correctIndex;
+                  return (
+                    <div className="rounded-2xl border border-sky-900/12 bg-sky-50/75 p-5 space-y-3">
+                      <div className="flex items-center gap-1.5 text-xs font-semibold tracking-wide text-[#0369a1] uppercase">
+                        <HelpCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                        Quick Concept Check
+                      </div>
+                      <p className="text-sm font-bold text-[#0b1f33]">{check.question}</p>
+                      <div className="grid gap-2 sm:grid-cols-2">
+                        {check.options.map((opt, idx) => {
+                          const selected = chosenIdx === idx;
+                          const correctOpt = idx === check.correctIndex;
+                          let style =
+                            'border-sky-900/15 bg-white text-[#0b1f33] hover:border-sky-500/45';
+                          if (answered && correctOpt) {
+                            style = 'border-emerald-600/50 bg-emerald-50 text-emerald-950';
+                          } else if (answered && selected && !correctOpt) {
+                            style = 'border-rose-500/50 bg-rose-50 text-rose-950';
+                          }
+                          return (
+                            <button
+                              key={opt}
+                              type="button"
+                              onClick={() => {
+                                setConceptAnswers((prev) => ({ ...prev, [secId]: idx }));
+                                if (idx === check.correctIndex) {
+                                  onRecordProgress(secId, 'success');
+                                }
+                              }}
+                              className={`rounded-xl border px-3.5 py-2.5 text-left text-xs font-semibold transition-colors cursor-pointer ${style}`}
+                            >
+                              {opt}
+                            </button>
+                          );
+                        })}
+                      </div>
+                      {answered && (
+                        <div
+                          role="status"
+                          className={`flex items-start gap-2 rounded-xl border p-3 text-xs leading-relaxed ${
+                            isRight
+                              ? 'border-emerald-600/30 bg-emerald-50/90 text-emerald-950'
+                              : 'border-rose-500/30 bg-rose-50/90 text-rose-950'
+                          }`}
+                        >
+                          {isRight ? (
+                            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                          ) : (
+                            <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
+                          )}
+                          <div>
+                            <strong className="mr-1">
+                              {isRight ? 'Correct (+25 XP)!' : 'Review this concept:'}
+                            </strong>
+                            {check.explanation}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()}
 
                 <div className="rounded-2xl border border-sky-900/12 bg-white/90 p-4 space-y-2">
                   <label className="flex items-center gap-1.5 text-xs font-semibold tracking-wide text-[#0369a1] uppercase">
@@ -411,7 +576,7 @@ export function BranchExplorer({
                 <div className="flex flex-wrap items-center justify-between gap-3 border-t border-sky-900/10 pt-4">
                   {prevEntry ? (
                     <Button
-                      onClick={() => setActiveSectionId(prevEntry.section.id)}
+                      onClick={() => selectSection(prevEntry.section.id)}
                       className="aero-btn-glass inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold cursor-pointer"
                     >
                       <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
@@ -423,7 +588,7 @@ export function BranchExplorer({
 
                   {nextEntry && (
                     <Button
-                      onClick={() => setActiveSectionId(nextEntry.section.id)}
+                      onClick={() => selectSection(nextEntry.section.id)}
                       className="aero-btn-primary inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold cursor-pointer"
                     >
                       Next: {nextEntry.section.title}

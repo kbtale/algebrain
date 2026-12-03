@@ -5,6 +5,7 @@ import {
   getPrerequisites,
   getUnlockedBranches,
   getAllSectionsIndex,
+  getCurriculumStats,
 } from '../src/data/curriculum';
 import { PLACEMENT_QUESTIONS, evaluatePlacement } from '../src/lib/placement';
 
@@ -23,6 +24,12 @@ describe('Algebrain curriculum architecture and prerequisite graph', () => {
           expect(section.intuition.length).toBeGreaterThan(10);
           expect(section.mentalTrick.length).toBeGreaterThan(10);
           expect(section.workedSteps.length, `Section ${section.id}`).toBeGreaterThanOrEqual(2);
+          expect(section.deepExplanation.length, `Deep explanation ${section.id}`).toBeGreaterThanOrEqual(2);
+          expect(section.commonPitfalls.length, `Pitfalls ${section.id}`).toBeGreaterThanOrEqual(2);
+          expect(section.conceptCheck.options.length, `Concept check ${section.id}`).toBeGreaterThanOrEqual(3);
+          expect(section.conceptCheck.correctIndex).toBeGreaterThanOrEqual(0);
+          expect(section.conceptCheck.correctIndex).toBeLessThan(section.conceptCheck.options.length);
+          expect(section.challengeExample.steps.length, `Challenge ${section.id}`).toBeGreaterThanOrEqual(2);
         }
       }
     }
@@ -62,11 +69,30 @@ describe('Algebrain curriculum architecture and prerequisite graph', () => {
     expect(getUnlockedBranches('algebra_i').map((b) => b.slug)).toContain('algebra_ii');
   });
 
-  it('indexes searchable sections across the entire curriculum', () => {
+  it('indexes searchable sections across the entire curriculum including expanded core branches', () => {
     const sections = getAllSectionsIndex();
-    expect(sections.length).toBeGreaterThanOrEqual(116);
+    const stats = getCurriculumStats();
+    expect(stats.branches).toBe(29);
+    expect(stats.chapters).toBeGreaterThanOrEqual(76);
+    expect(stats.sections).toBeGreaterThanOrEqual(152);
+    expect(sections.length).toBe(stats.sections);
     expect(sections.some((s) => s.title.toLowerCase().includes('chain rule'))).toBe(true);
     expect(sections.some((s) => s.title.toLowerCase().includes('eigen'))).toBe(true);
+
+    const expandedBranches = [
+      'fundamentals_of_math',
+      'algebra_i',
+      'geometry',
+      'trigonometry',
+      'calculus',
+      'linear_algebra_with_computer_science_applications',
+      'discrete_mathematics',
+      'statistics_and_probability',
+      'game_theory',
+    ];
+    for (const slug of expandedBranches) {
+      expect(CURRICULUM_BY_SLUG[slug].chapters.length, `Chapters for ${slug}`).toBeGreaterThanOrEqual(4);
+    }
   });
 
   it('evaluates placement diagnostic scores into tailored branch recommendations', () => {

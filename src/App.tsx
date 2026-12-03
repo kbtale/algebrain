@@ -17,7 +17,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { BRANCHES, PATHWAYS, type BranchItem, type PathwayId } from './data/branches';
-import { CURRICULUM_BY_SLUG } from './data/curriculum';
+import { CURRICULUM_BY_SLUG, getCurriculumStats } from './data/curriculum';
 import {
   getRuntimeTarget,
   loadBranches,
@@ -102,6 +102,7 @@ export function App() {
   }, [notebook]);
 
   const masterySummary = useMemo(() => getMasterySummary(mastery), [mastery]);
+  const curriculumStats = useMemo(() => getCurriculumStats(), []);
 
   function handleRecordProgress(
     sectionId: string,
@@ -291,7 +292,8 @@ export function App() {
                   <div className="min-w-0 space-y-3.5">
                     <div className="inline-flex items-center gap-1.5 rounded-full bg-sky-100 px-3 py-1 text-xs font-semibold text-[#0369a1]">
                       <Compass className="h-3.5 w-3.5" aria-hidden="true" />
-                      29 Branches, 58 Chapters, 116 Lessons
+                      {curriculumStats.branches} Branches, {curriculumStats.chapters} Chapters,{' '}
+                      {curriculumStats.sections} Lessons
                     </div>
                     <h2 className="text-2xl font-bold tracking-tight text-[#0b1f33] sm:text-3xl">
                       Understand why formulas work, then calculate them fast in your head.
