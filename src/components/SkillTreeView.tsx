@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Button } from '@ui-sdk/react/button';
-import { ArrowRight, GitBranch, Layers } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import type { BranchItem } from '../data/branches';
 import {
   CURRICULUM_BY_SLUG,
@@ -60,15 +60,7 @@ export function SkillTreeView({ branches, onOpenBranch }: SkillTreeViewProps) {
     <div className="space-y-5">
       <div className="aero-pane rounded-2xl p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <div className="inline-flex items-center gap-1.5 text-xs font-semibold tracking-wide text-[#0369a1] uppercase">
-              <GitBranch className="h-3.5 w-3.5" aria-hidden="true" />
-              Interactive Prerequisite Map
-            </div>
-            <h3 className="mt-1 text-lg font-bold text-[#0b1f33]">
-              See how every branch connects from Foundations to University Math
-            </h3>
-          </div>
+          <h3 className="text-lg font-bold text-[#0b1f33]">Prerequisite Skill Tree</h3>
           <div className="flex flex-wrap gap-1.5">
             {TRACKS.map((track) => (
               <Button
@@ -116,10 +108,7 @@ export function SkillTreeView({ branches, onOpenBranch }: SkillTreeViewProps) {
           return (
             <section key={tier} className="aero-pane rounded-2xl p-5">
               <div className="mb-3.5 flex flex-wrap items-baseline justify-between gap-2 border-b border-sky-900/10 pb-2.5">
-                <div className="flex items-center gap-2">
-                  <Layers className="h-4 w-4 text-[#0369a1]" aria-hidden="true" />
-                  <h4 className="text-sm font-bold text-[#0b1f33]">{label}</h4>
-                </div>
+                <h4 className="text-sm font-bold text-[#0b1f33]">{label}</h4>
                 <p className="text-xs text-[#2d4a66]">{subtitle}</p>
               </div>
 

@@ -9,7 +9,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@ui-sdk/react/dialog';
-import { ArrowRight, CheckCircle2, Compass, RotateCcw, X } from 'lucide-react';
+import { ArrowRight, CheckCircle2, RotateCcw, X } from 'lucide-react';
 import type { BranchItem } from '../data/branches';
 import { PLACEMENT_QUESTIONS, evaluatePlacement } from '../lib/placement';
 import { MathBlock } from './MathBlock';
@@ -59,9 +59,8 @@ export function PlacementDialog({ branches, onOpenBranch }: PlacementDialogProps
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger className="aero-btn-primary inline-flex min-h-10 items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold cursor-pointer">
-        <Compass className="h-4 w-4" aria-hidden="true" />
-        Where Should I Start?
+      <DialogTrigger className="aero-btn-primary inline-flex min-h-9 items-center rounded-xl px-3.5 py-1.5 text-xs font-semibold cursor-pointer">
+        Placement Check
       </DialogTrigger>
       <DialogBackdrop />
       <DialogContent className="aero-pane overflow-y-auto rounded-2xl p-6 text-[#0b1f33]">

@@ -2,15 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Button } from '@ui-sdk/react/button';
 import { Field, FieldLabel } from '@ui-sdk/react/field';
 import { Input } from '@ui-sdk/react/input';
-import {
-  CheckCircle2,
-  Eye,
-  Flame,
-  HelpCircle,
-  RefreshCw,
-  XCircle,
-  Zap,
-} from 'lucide-react';
+import { CheckCircle2, XCircle } from 'lucide-react';
 import { areAnswersEquivalent } from '../lib/mathEval';
 import { generateProblemForBranch, type PracticeProblem } from '../lib/problemGenerator';
 import { MathBlock } from './MathBlock';
@@ -73,12 +65,10 @@ export function PracticeSolver({ branchSlug, branchName, onSolved }: PracticeSol
         </div>
 
         <div className="flex items-center gap-2 text-xs font-semibold">
-          <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-3 py-1 text-amber-800 border border-amber-500/30">
-            <Flame className="h-3.5 w-3.5" aria-hidden="true" />
+          <span className="rounded-full bg-amber-50 px-3 py-1 text-amber-800 border border-amber-500/30">
             Streak: {streak}
           </span>
-          <span className="inline-flex items-center gap-1 rounded-full bg-teal-50 px-3 py-1 text-[#0f766e] border border-teal-700/20">
-            <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+          <span className="rounded-full bg-teal-50 px-3 py-1 text-[#0f766e] border border-teal-700/20">
             Solved: {solvedCount}
           </span>
         </div>
@@ -116,9 +106,8 @@ export function PracticeSolver({ branchSlug, branchName, onSolved }: PracticeSol
             <Button
               type="button"
               onClick={loadNextProblem}
-              className="aero-btn-glass inline-flex min-h-11 items-center gap-1.5 rounded-xl px-4 py-2.5 text-sm font-semibold cursor-pointer"
+              className="aero-btn-glass inline-flex min-h-11 items-center rounded-xl px-4 py-2.5 text-sm font-semibold cursor-pointer"
             >
-              <RefreshCw className="h-4 w-4 text-[#0369a1]" aria-hidden="true" />
               New Problem
             </Button>
           </div>
@@ -160,17 +149,15 @@ export function PracticeSolver({ branchSlug, branchName, onSolved }: PracticeSol
         <Button
           disabled={hintLevel >= 2}
           onClick={() => setHintLevel((lvl) => (lvl < 2 ? ((lvl + 1) as 1 | 2) : 2))}
-          className="aero-btn-glass inline-flex min-h-10 items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold disabled:opacity-50 cursor-pointer"
+          className="aero-btn-glass inline-flex min-h-10 items-center rounded-xl px-3.5 py-2 text-xs font-semibold disabled:opacity-50 cursor-pointer"
         >
-          <HelpCircle className="h-3.5 w-3.5 text-[#0369a1]" aria-hidden="true" />
           {hintLevel === 0 ? 'Show Hint 1 (Strategy)' : hintLevel === 1 ? 'Show Hint 2 (Setup)' : 'All Hints Shown'}
         </Button>
 
         <Button
           onClick={() => setShowSolution((prev) => !prev)}
-          className="aero-btn-glass inline-flex min-h-10 items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold cursor-pointer"
+          className="aero-btn-glass inline-flex min-h-10 items-center rounded-xl px-3.5 py-2 text-xs font-semibold cursor-pointer"
         >
-          <Eye className="h-3.5 w-3.5 text-[#0369a1]" aria-hidden="true" />
           {showSolution ? 'Hide Worked Derivation' : 'Reveal Worked Derivation'}
         </Button>
       </div>
@@ -206,10 +193,7 @@ export function PracticeSolver({ branchSlug, branchName, onSolved }: PracticeSol
             ))}
           </ol>
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-sky-900/10 pt-3">
-            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0f766e]">
-              <Zap className="h-3.5 w-3.5" aria-hidden="true" />
-              {problem.mentalNote}
-            </span>
+            <span className="text-xs font-semibold text-[#0f766e]">{problem.mentalNote}</span>
             <span className="rounded-lg bg-teal-50 px-3 py-1 text-xs font-bold text-[#0f766e]">
               Answer: {problem.displayAnswer}
             </span>

@@ -1,16 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Button } from '@ui-sdk/react/button';
 import { Tabs, TabsList, TabsPanel, TabsTab } from '@ui-sdk/react/tabs';
-import {
-  ArrowRight,
-  Bookmark,
-  BookOpen,
-  ClipboardCheck,
-  Layers,
-  NotebookPen,
-  PenTool,
-  Timer,
-} from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import type { BranchItem } from '../data/branches';
 import { getAllSectionsIndex } from '../data/curriculum';
 import type { StudyNotebookState } from '../lib/studyNotebook';
@@ -64,19 +55,7 @@ export function StudyToolsHub({
 
   return (
     <section className="aero-pane space-y-5 rounded-2xl p-5 sm:p-6">
-      <div>
-        <div className="inline-flex items-center gap-1.5 text-xs font-semibold tracking-wide text-[#0f766e] uppercase">
-          <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
-          Active Study Toolkit
-        </div>
-        <h2 className="mt-1 text-2xl font-bold tracking-tight text-[#0b1f33]">
-          Study Tools & Recall Studio
-        </h2>
-        <p className="mt-1 text-sm text-[#2d4a66]">
-          Lock formulas into memory with spaced flashcards, sketch derivations on the glass
-          scratchpad, review personal notes, and stay consistent with focus sessions.
-        </p>
-      </div>
+      <h2 className="text-xl font-bold tracking-tight text-[#0b1f33]">Study Tools</h2>
 
       <Tabs
         value={subTab}
@@ -98,37 +77,32 @@ export function StudyToolsHub({
         >
           <TabsTab
             value="flashcards"
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold text-[#2d4a66] cursor-pointer data-selected:bg-[#0284c7] data-selected:text-white"
+            className="inline-flex min-h-9 items-center rounded-lg px-3.5 py-1.5 text-xs font-semibold text-[#2d4a66] cursor-pointer data-selected:bg-[#0284c7] data-selected:text-white"
           >
-            <Layers className="h-3.5 w-3.5" aria-hidden="true" />
             Flashcards (36)
           </TabsTab>
           <TabsTab
             value="exams"
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold text-[#2d4a66] cursor-pointer data-selected:bg-[#0284c7] data-selected:text-white"
+            className="inline-flex min-h-9 items-center rounded-lg px-3.5 py-1.5 text-xs font-semibold text-[#2d4a66] cursor-pointer data-selected:bg-[#0284c7] data-selected:text-white"
           >
-            <ClipboardCheck className="h-3.5 w-3.5" aria-hidden="true" />
             Mock Exams
           </TabsTab>
           <TabsTab
             value="scratchpad"
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold text-[#2d4a66] cursor-pointer data-selected:bg-[#0284c7] data-selected:text-white"
+            className="inline-flex min-h-9 items-center rounded-lg px-3.5 py-1.5 text-xs font-semibold text-[#2d4a66] cursor-pointer data-selected:bg-[#0284c7] data-selected:text-white"
           >
-            <PenTool className="h-3.5 w-3.5" aria-hidden="true" />
-            Drawing Scratchpad
+            Scratchpad
           </TabsTab>
           <TabsTab
             value="notebook"
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold text-[#2d4a66] cursor-pointer data-selected:bg-[#0284c7] data-selected:text-white"
+            className="inline-flex min-h-9 items-center rounded-lg px-3.5 py-1.5 text-xs font-semibold text-[#2d4a66] cursor-pointer data-selected:bg-[#0284c7] data-selected:text-white"
           >
-            <NotebookPen className="h-3.5 w-3.5" aria-hidden="true" />
-            Notebook & Bookmarks ({bookmarkedItems.length + notedItems.length})
+            Notebook ({bookmarkedItems.length + notedItems.length})
           </TabsTab>
           <TabsTab
             value="timer"
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold text-[#2d4a66] cursor-pointer data-selected:bg-[#0284c7] data-selected:text-white"
+            className="inline-flex min-h-9 items-center rounded-lg px-3.5 py-1.5 text-xs font-semibold text-[#2d4a66] cursor-pointer data-selected:bg-[#0284c7] data-selected:text-white"
           >
-            <Timer className="h-3.5 w-3.5" aria-hidden="true" />
             Focus Timer
           </TabsTab>
         </TabsList>
@@ -152,8 +126,7 @@ export function StudyToolsHub({
         <TabsPanel value="notebook" className="mt-5">
           <div className="grid gap-6 lg:grid-cols-2">
             <div className="space-y-3 rounded-2xl border border-sky-900/12 bg-white/92 p-5">
-              <div className="inline-flex items-center gap-1.5 text-xs font-semibold tracking-wide text-[#0369a1] uppercase">
-                <Bookmark className="h-3.5 w-3.5" aria-hidden="true" />
+              <div className="text-xs font-semibold tracking-wide text-[#0369a1] uppercase">
                 Bookmarked Lessons ({bookmarkedItems.length})
               </div>
               {bookmarkedItems.length === 0 ? (
@@ -193,8 +166,7 @@ export function StudyToolsHub({
             </div>
 
             <div className="space-y-3 rounded-2xl border border-sky-900/12 bg-white/92 p-5">
-              <div className="inline-flex items-center gap-1.5 text-xs font-semibold tracking-wide text-[#0f766e] uppercase">
-                <NotebookPen className="h-3.5 w-3.5" aria-hidden="true" />
+              <div className="text-xs font-semibold tracking-wide text-[#0f766e] uppercase">
                 Personal Study Notes ({notedItems.length})
               </div>
               {notedItems.length === 0 ? (

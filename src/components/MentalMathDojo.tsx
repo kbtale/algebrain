@@ -2,18 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Button } from '@ui-sdk/react/button';
 import { Input } from '@ui-sdk/react/input';
 import { Tabs, TabsList, TabsPanel, TabsTab } from '@ui-sdk/react/tabs';
-import {
-  BookMarked,
-  CheckCircle2,
-  Flame,
-  Lightbulb,
-  Play,
-  RefreshCw,
-  Timer,
-  Trophy,
-  XCircle,
-  Zap,
-} from 'lucide-react';
+import { CheckCircle2, Play, RefreshCw, XCircle } from 'lucide-react';
 import { areAnswersEquivalent } from '../lib/mathEval';
 import {
   MENTAL_TRICKS,
@@ -172,20 +161,8 @@ export function MentalMathDojo() {
   return (
     <div className="space-y-6">
       <section className="aero-pane rounded-2xl p-5 sm:p-6">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="max-w-2xl">
-            <div className="inline-flex items-center gap-1.5 text-xs font-semibold tracking-wide text-[#0f766e] uppercase">
-              <Zap className="h-3.5 w-3.5" aria-hidden="true" />
-              Mental Calculation & Mnemonic Mastery
-            </div>
-            <h2 className="mt-1 text-2xl font-bold tracking-tight text-[#0b1f33]">
-              Rapid Mental Calculation Dojo
-            </h2>
-            <p className="mt-1.5 text-sm leading-relaxed text-[#2d4a66]">
-              Master why each algebraic shortcut works, internalize the cognitive hook, and train
-              rapid head calculations with instant step-by-step breakdowns.
-            </p>
-          </div>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-xl font-bold tracking-tight text-[#0b1f33]">Mental Math</h2>
 
           <div className="flex flex-wrap gap-1.5">
             {CATEGORIES.map((cat) => (
@@ -209,32 +186,29 @@ export function MentalMathDojo() {
               setDojoMode(val);
             }
           }}
-          className="mt-5"
+          className="mt-4"
         >
           <TabsList
-            aria-label="Mental Math Dojo modes"
+            aria-label="Mental Math modes"
             className="inline-flex flex-wrap gap-1.5 rounded-xl border border-sky-900/12 bg-sky-50/70 p-1"
           >
             <TabsTab
               value="studio"
-              className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold text-[#2d4a66] cursor-pointer data-selected:bg-[#0284c7] data-selected:text-white"
+              className="inline-flex min-h-9 items-center rounded-lg px-3.5 py-1.5 text-xs font-semibold text-[#2d4a66] cursor-pointer data-selected:bg-[#0284c7] data-selected:text-white"
             >
-              <Lightbulb className="h-3.5 w-3.5" aria-hidden="true" />
-              Technique Studio (12 Tricks)
+              Techniques (12)
             </TabsTab>
             <TabsTab
               value="sprint"
-              className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold text-[#2d4a66] cursor-pointer data-selected:bg-[#0284c7] data-selected:text-white"
+              className="inline-flex min-h-9 items-center rounded-lg px-3.5 py-1.5 text-xs font-semibold text-[#2d4a66] cursor-pointer data-selected:bg-[#0284c7] data-selected:text-white"
             >
-              <Timer className="h-3.5 w-3.5" aria-hidden="true" />
-              60s Fluency Sprint
+              60s Sprint
             </TabsTab>
             <TabsTab
               value="mnemonics"
-              className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold text-[#2d4a66] cursor-pointer data-selected:bg-[#0284c7] data-selected:text-white"
+              className="inline-flex min-h-9 items-center rounded-lg px-3.5 py-1.5 text-xs font-semibold text-[#2d4a66] cursor-pointer data-selected:bg-[#0284c7] data-selected:text-white"
             >
-              <BookMarked className="h-3.5 w-3.5" aria-hidden="true" />
-              Higher-Math Mnemonics ({MNEMONIC_CARDS.length})
+              Mnemonics ({MNEMONIC_CARDS.length})
             </TabsTab>
           </TabsList>
 
@@ -276,8 +250,7 @@ export function MentalMathDojo() {
                     <h3 className="mt-1.5 text-xl font-bold text-[#0b1f33]">{activeTrick.name}</h3>
                     <p className="mt-1 text-sm text-[#2d4a66]">{activeTrick.tagline}</p>
                   </div>
-                  <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-50 px-3 py-1 text-xs font-bold text-amber-800">
-                    <Flame className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span className="rounded-full border border-amber-500/30 bg-amber-50 px-3 py-1 text-xs font-bold text-amber-800">
                     Streak: {studioStreak}
                   </span>
                 </div>
@@ -402,16 +375,13 @@ export function MentalMathDojo() {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2 text-xs font-bold">
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-sky-100 px-3 py-1.5 text-[#0369a1]">
-                    <Timer className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span className="rounded-full bg-sky-100 px-3 py-1.5 text-[#0369a1]">
                     {secondsLeft}s
                   </span>
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-teal-50 px-3 py-1.5 text-[#0f766e]">
-                    <Trophy className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span className="rounded-full bg-teal-50 px-3 py-1.5 text-[#0f766e]">
                     {sprintStats.correct} / {sprintStats.attempts}
                   </span>
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1.5 text-amber-800">
-                    <Flame className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span className="rounded-full bg-amber-50 px-3 py-1.5 text-amber-800">
                     Best Streak: {sprintStats.bestStreak}
                   </span>
                 </div>

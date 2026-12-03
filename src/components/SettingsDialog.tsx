@@ -10,7 +10,7 @@ import {
   DialogTrigger,
 } from '@ui-sdk/react/dialog';
 import { Switch, SwitchThumb } from '@ui-sdk/react/switch';
-import { Download, SlidersHorizontal, Upload, X } from 'lucide-react';
+import { Download, Upload, X } from 'lucide-react';
 import type { UserPreferences } from '../lib/storage';
 import {
   exportMasteryJson,
@@ -56,10 +56,9 @@ export function SettingsDialog({
     <Dialog>
       <DialogTrigger
         aria-label="Display settings"
-        className="aero-btn-glass inline-flex min-h-10 items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-[#0b1f33] cursor-pointer"
+        className="aero-btn-glass inline-flex min-h-10 items-center rounded-xl px-3.5 py-2 text-sm font-medium text-[#0b1f33] cursor-pointer"
       >
-        <SlidersHorizontal className="h-4 w-4 text-[#0369a1]" aria-hidden="true" />
-        <span className="hidden md:inline">Display</span>
+        Display
       </DialogTrigger>
       <DialogBackdrop />
       <DialogContent className="aero-pane overflow-y-auto rounded-2xl p-6 text-[#0b1f33]">

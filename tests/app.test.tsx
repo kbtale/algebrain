@@ -25,25 +25,25 @@ describe('Algebrain application shell', () => {
 
   it('switches workspace tabs cleanly via ui-sdk Tabs', () => {
     render(<App />);
-    const dojoTab = screen.getByRole('tab', { name: /Mental Math Dojo/i });
+    const dojoTab = screen.getByRole('tab', { name: /Mental Math/i });
     fireEvent.click(dojoTab);
-    expect(screen.getByText('Rapid Mental Calculation Dojo')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Mental Math' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Squaring Numbers Ending in 5' })).toBeInTheDocument();
 
     const calcTab = screen.getByRole('tab', { name: /Calculator/i });
     fireEvent.click(calcTab);
-    expect(screen.getByText('Interactive Calculation Scratchpad')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Calculator' })).toBeInTheDocument();
     expect(screen.getByTestId('calculator-output')).toHaveTextContent('= 0.75');
 
     const labsTab = screen.getByRole('tab', { name: /Visual Labs/i });
     fireEvent.click(labsTab);
-    expect(screen.getByRole('heading', { name: 'Visual Math Labs' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Visual Labs' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('tab', { name: /Unit Circle & Trig/i }));
     expect(screen.getByText('Synchronized Sine Wave y = sin(theta)')).toBeInTheDocument();
 
     const toolsTab = screen.getByRole('tab', { name: /Study Tools/i });
     fireEvent.click(toolsTab);
-    expect(screen.getByRole('heading', { name: 'Study Tools & Recall Studio' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Study Tools' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Reveal Answer' }));
     expect(screen.getByRole('button', { name: 'Good' })).toBeInTheDocument();
 
@@ -83,7 +83,7 @@ describe('Algebrain application shell', () => {
 
   it('switches to the interactive Prerequisite Skill Tree view', () => {
     render(<App />);
-    fireEvent.click(screen.getByRole('button', { name: /Explore Skill Tree/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Skill Tree' }));
     expect(screen.getByText('Tier 1: Foundations')).toBeInTheDocument();
     expect(screen.getByText('Tier 4: Advanced & University')).toBeInTheDocument();
   });

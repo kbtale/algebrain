@@ -9,7 +9,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@ui-sdk/react/dialog';
-import { ArrowRight, CalendarClock, CheckCircle2, X } from 'lucide-react';
+import { ArrowRight, CheckCircle2, X } from 'lucide-react';
 import type { BranchItem } from '../data/branches';
 import {
   getDueReviewSections,
@@ -33,8 +33,7 @@ export function ReviewQueueDialog({
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger className="aero-btn-glass inline-flex min-h-9 items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold text-[#0b1f33] cursor-pointer">
-        <CalendarClock className="h-3.5 w-3.5 text-[#0369a1]" aria-hidden="true" />
+      <DialogTrigger className="aero-btn-glass inline-flex min-h-9 items-center rounded-xl px-3.5 py-1.5 text-xs font-semibold text-[#0b1f33] cursor-pointer">
         Review Queue ({dueItems.length})
       </DialogTrigger>
       <DialogBackdrop />

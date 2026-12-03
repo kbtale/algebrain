@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Button } from '@ui-sdk/react/button';
-import { CheckCircle2, Layers, RotateCw, Sparkles } from 'lucide-react';
+import { CheckCircle2 } from 'lucide-react';
 import { PATHWAYS, type PathwayId } from '../data/branches';
 import {
   FLASHCARD_DECK,
@@ -114,8 +114,7 @@ export function FlashcardsDeck() {
       ) : (
         <div className="mx-auto max-w-2xl space-y-4">
           <div className="flex items-center justify-between text-xs font-semibold text-[#2d4a66]">
-            <span className="inline-flex items-center gap-1.5">
-              <Layers className="h-3.5 w-3.5 text-[#0369a1]" aria-hidden="true" />
+            <span>
               Card {(cardIndex % activeCards.length) + 1} of {activeCards.length}
             </span>
             <span className="rounded-full bg-sky-100 px-2.5 py-0.5 text-[#0369a1]">
@@ -132,10 +131,7 @@ export function FlashcardsDeck() {
               <span className={flipped ? 'text-[#0f766e]' : 'text-[#0369a1]'}>
                 {flipped ? 'Answer & Mental Hook' : 'Recall Prompt'}
               </span>
-              <span className="inline-flex items-center gap-1 text-[#2d4a66]">
-                <RotateCw className="h-3.5 w-3.5" aria-hidden="true" />
-                Click to {flipped ? 'see prompt' : 'flip'}
-              </span>
+              <span className="text-[#2d4a66]">Click to {flipped ? 'see prompt' : 'flip'}</span>
             </div>
 
             {!flipped ? (
@@ -163,8 +159,7 @@ export function FlashcardsDeck() {
                     />
                   </div>
                 )}
-                <div className="inline-flex items-center gap-1.5 rounded-xl bg-sky-50 px-3.5 py-2 text-xs font-semibold text-[#0369a1]">
-                  <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <div className="inline-block rounded-xl bg-sky-50 px-3.5 py-2 text-xs font-semibold text-[#0369a1]">
                   {currentCard.memoryTip}
                 </div>
               </div>
