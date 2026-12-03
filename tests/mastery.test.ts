@@ -51,7 +51,7 @@ describe('Adaptive mastery and spaced-repetition engine', () => {
     state = recordSectionPractice(state, 'alg1-1-2', 'mastered', now);
 
     const pct = getBranchCompletionPercent(state, 'algebra_i');
-    expect(pct).toBe(50);
+    expect(pct).toBe(25);
 
     const summary = getMasterySummary(state, now);
     expect(summary.masteredSections).toBe(2);

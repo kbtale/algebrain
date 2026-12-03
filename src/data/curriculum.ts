@@ -1,17 +1,31 @@
 import { BRANCHES, type BranchItem } from './branches';
+import {
+  EXTRA_CORE_CHAPTERS,
+  enrichLessonSection,
+  type BaseLessonSection,
+  type ChallengeExample,
+  type ConceptCheck,
+  type EnrichedLessonSection,
+} from './deepLessons';
 
 export type CurriculumTrack = 'Traditional' | 'Integrated' | 'AP / Honors' | 'CS & Applied';
 
-export interface LessonSection {
+export type { ConceptCheck, ChallengeExample };
+export type LessonSection = EnrichedLessonSection;
+
+interface BaseCurriculumChapter {
   id: string;
   title: string;
-  summary: string;
-  formula: string;
-  intuition: string;
-  mentalTrick: string;
-  workedExamplePrompt: string;
-  workedSteps: string[];
-  workedAnswer: string;
+  description: string;
+  sections: BaseLessonSection[];
+}
+
+interface BaseBranchCurriculum {
+  slug: string;
+  tier: 1 | 2 | 3 | 4;
+  track: CurriculumTrack;
+  prerequisites: string[];
+  chapters: BaseCurriculumChapter[];
 }
 
 export interface CurriculumChapter {
@@ -48,7 +62,7 @@ function sec(
   workedExamplePrompt: string,
   workedSteps: string[],
   workedAnswer: string,
-): LessonSection {
+): BaseLessonSection {
   return {
     id,
     title,
@@ -62,7 +76,7 @@ function sec(
   };
 }
 
-export const CURRICULUM_BY_SLUG: Record<string, BranchCurriculum> = {
+const BASE_CURRICULUM_BY_SLUG: Record<string, BaseBranchCurriculum> = {
   fundamentals_of_math: {
     slug: 'fundamentals_of_math',
     tier: 1,
@@ -1980,6 +1994,37 @@ export const CURRICULUM_BY_SLUG: Record<string, BranchCurriculum> = {
 };
 
 const BRANCH_MAP = new Map<string, BranchItem>(BRANCHES.map((b) => [b.slug, b]));
+
+export const CURRICULUM_BY_SLUG: Record<string, BranchCurriculum> = Object.fromEntries(
+  Object.entries(BASE_CURRICULUM_BY_SLUG).map(([slug, base]) => {
+    const enrichedChapters: CurriculumChapter[] = base.chapters.map((chapter) => ({
+      ...chapter,
+      sections: chapter.sections.map((section) => enrichLessonSection(slug, chapter.title, section)),
+    }));
+    const extraChapters = EXTRA_CORE_CHAPTERS[slug] ?? [];
+    return [
+      slug,
+      {
+        ...base,
+        chapters: [...enrichedChapters, ...extraChapters],
+      },
+    ];
+  }),
+);
+
+export function getCurriculumStats(): { branches: number; chapters: number; sections: number } {
+  let chapters = 0;
+  let sections = 0;
+  for (const branch of BRANCHES) {
+    const entry = CURRICULUM_BY_SLUG[branch.slug];
+    if (!entry) continue;
+    chapters += entry.chapters.length;
+    for (const ch of entry.chapters) {
+      sections += ch.sections.length;
+    }
+  }
+  return { branches: BRANCHES.length, chapters, sections };
+}
 
 export function getPrerequisites(slug: string): BranchItem[] {
   const entry = CURRICULUM_BY_SLUG[slug];

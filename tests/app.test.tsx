@@ -60,7 +60,15 @@ describe('Algebrain application shell', () => {
     fireEvent.click(screen.getByText('Linear Algebra with Computer Science Applications'));
     expect(screen.getByText('Why It Works (Intuition)')).toBeInTheDocument();
     expect(screen.getByText('Mental Speed Trick & Mnemonic')).toBeInTheDocument();
+    expect(screen.getByText('Deep Conceptual Walkthrough')).toBeInTheDocument();
+    expect(screen.getByText('Common Pitfalls & Sanity Checks')).toBeInTheDocument();
     expect(screen.getByText('Worked Derivation')).toBeInTheDocument();
+    expect(screen.getByText('Quick Concept Check')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Challenge Example' }));
+    expect(screen.getByText(/Challenge Result:/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Foundational Example' }));
+    fireEvent.click(screen.getByRole('button', { name: '(4, 9)' }));
+    expect(screen.getByText(/Correct \(\+25 XP\)/i)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Eigenvalues & Trace-Determinant Shortcut' }));
     expect(screen.getByText(/summing to the trace/i)).toBeInTheDocument();
 
