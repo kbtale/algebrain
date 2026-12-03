@@ -11,21 +11,20 @@ import {
   XCircle,
   Zap,
 } from 'lucide-react';
-import type { PathwayId } from '../data/branches';
 import { areAnswersEquivalent } from '../lib/mathEval';
-import { generateProblemForPathway, type PracticeProblem } from '../lib/problemGenerator';
+import { generateProblemForBranch, type PracticeProblem } from '../lib/problemGenerator';
 import { MathBlock } from './MathBlock';
 
 interface PracticeSolverProps {
-  pathway: PathwayId;
+  branchSlug: string;
   branchName: string;
   onSolved?: () => void;
 }
 
-export function PracticeSolver({ pathway, branchName, onSolved }: PracticeSolverProps) {
+export function PracticeSolver({ branchSlug, branchName, onSolved }: PracticeSolverProps) {
   const [seedCounter, setSeedCounter] = useState(1);
   const [problem, setProblem] = useState<PracticeProblem>(() =>
-    generateProblemForPathway(pathway, 101),
+    generateProblemForBranch(branchSlug, 101),
   );
   const [answer, setAnswer] = useState('');
   const [status, setStatus] = useState<'idle' | 'correct' | 'incorrect'>('idle');
@@ -37,7 +36,7 @@ export function PracticeSolver({ pathway, branchName, onSolved }: PracticeSolver
   function loadNextProblem() {
     const nextCounter = seedCounter + 1;
     setSeedCounter(nextCounter);
-    setProblem(generateProblemForPathway(pathway, nextCounter * 137 + 41));
+    setProblem(generateProblemForBranch(branchSlug, nextCounter * 137 + 41));
     setAnswer('');
     setStatus('idle');
     setHintLevel(0);

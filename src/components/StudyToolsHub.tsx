@@ -5,6 +5,7 @@ import {
   ArrowRight,
   Bookmark,
   BookOpen,
+  ClipboardCheck,
   Layers,
   NotebookPen,
   PenTool,
@@ -16,12 +17,14 @@ import type { StudyNotebookState } from '../lib/studyNotebook';
 import { FlashcardsDeck } from './FlashcardsDeck';
 import { MathScratchpad } from './MathScratchpad';
 import { FocusTimer } from './FocusTimer';
+import { ExamBuilder } from './ExamBuilder';
 
 interface StudyToolsHubProps {
   branches: BranchItem[];
   notebook: StudyNotebookState;
-  onOpenSection: (branch: BranchItem, sectionId: string) => void;
+  onOpenSection: (branch: BranchItem, sectionId?: string) => void;
   onCompleteFocusSession: (minutes: number) => void;
+  onQueueReviewBranches: (branchSlugs: string[]) => void;
 }
 
 export function StudyToolsHub({
@@ -29,8 +32,9 @@ export function StudyToolsHub({
   notebook,
   onOpenSection,
   onCompleteFocusSession,
+  onQueueReviewBranches,
 }: StudyToolsHubProps) {
-  const [subTab, setSubTab] = useState<'flashcards' | 'scratchpad' | 'notebook' | 'timer'>(
+  const [subTab, setSubTab] = useState<'flashcards' | 'exams' | 'scratchpad' | 'notebook' | 'timer'>(
     'flashcards',
   );
 
@@ -77,7 +81,13 @@ export function StudyToolsHub({
       <Tabs
         value={subTab}
         onValueChange={(val) => {
-          if (val === 'flashcards' || val === 'scratchpad' || val === 'notebook' || val === 'timer') {
+          if (
+            val === 'flashcards' ||
+            val === 'exams' ||
+            val === 'scratchpad' ||
+            val === 'notebook' ||
+            val === 'timer'
+          ) {
             setSubTab(val);
           }
         }}
@@ -92,6 +102,13 @@ export function StudyToolsHub({
           >
             <Layers className="h-3.5 w-3.5" aria-hidden="true" />
             Flashcards (36)
+          </TabsTab>
+          <TabsTab
+            value="exams"
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold text-[#2d4a66] cursor-pointer data-selected:bg-[#0284c7] data-selected:text-white"
+          >
+            <ClipboardCheck className="h-3.5 w-3.5" aria-hidden="true" />
+            Mock Exams
           </TabsTab>
           <TabsTab
             value="scratchpad"
@@ -118,6 +135,14 @@ export function StudyToolsHub({
 
         <TabsPanel value="flashcards" className="mt-5">
           <FlashcardsDeck />
+        </TabsPanel>
+
+        <TabsPanel value="exams" className="mt-5">
+          <ExamBuilder
+            branches={branches}
+            onQueueReviewBranches={onQueueReviewBranches}
+            onOpenBranch={(branch) => onOpenSection(branch)}
+          />
         </TabsPanel>
 
         <TabsPanel value="scratchpad" className="mt-5">
