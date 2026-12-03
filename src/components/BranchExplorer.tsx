@@ -9,7 +9,7 @@ import {
   Download,
   XCircle,
 } from 'lucide-react';
-import { PATHWAYS, type BranchItem, type PathwayId } from '../data/branches';
+import { PATHWAYS, type BranchItem } from '../data/branches';
 import {
   CURRICULUM_BY_SLUG,
   getPrerequisites,
@@ -20,7 +20,6 @@ import { downloadBranchCheatSheet } from '../lib/cheatSheet';
 import { MathBlock } from './MathBlock';
 import { PracticeSolver } from './PracticeSolver';
 import { MathScratchpad } from './MathScratchpad';
-import type { VisualLabId } from './VisualLabs';
 import { masteryLevelLabel, type MasteryState } from '../lib/mastery';
 import type { StudyNotebookState } from '../lib/studyNotebook';
 
@@ -34,20 +33,6 @@ interface BranchExplorerProps {
   onSaveNote: (sectionId: string, note: string) => void;
   onBack: () => void;
   onNavigateBranch: (branch: BranchItem, sectionId?: string) => void;
-  onOpenLab?: (lab: VisualLabId) => void;
-}
-
-function labForPathway(pathway: PathwayId): VisualLabId {
-  switch (pathway) {
-    case 'geometry-trig':
-      return 'unit-circle';
-    case 'linear-cs':
-      return 'matrix';
-    case 'stats-decision':
-      return 'probability';
-    default:
-      return 'calculus';
-  }
 }
 
 export function BranchExplorer({
@@ -60,7 +45,6 @@ export function BranchExplorer({
   onSaveNote,
   onBack,
   onNavigateBranch,
-  onOpenLab,
 }: BranchExplorerProps) {
   const curriculum = CURRICULUM_BY_SLUG[branch.slug];
   const pathway = PATHWAYS.find((p) => p.id === branch.pathway);
@@ -110,14 +94,6 @@ export function BranchExplorer({
         </Button>
 
         <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
-          {onOpenLab && (
-            <Button
-              onClick={() => onOpenLab(labForPathway(branch.pathway))}
-              className="aero-btn-glass inline-flex min-h-9 items-center rounded-xl px-3 py-1.5 text-xs font-semibold text-[#0369a1] cursor-pointer"
-            >
-              Open Visual Lab
-            </Button>
-          )}
           <span className="rounded-full bg-sky-100 px-3 py-1 text-[#0369a1]">
             {pathway?.label}
           </span>
