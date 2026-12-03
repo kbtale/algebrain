@@ -25,8 +25,6 @@ import { SkillTreeView } from './components/SkillTreeView';
 import { PlacementDialog } from './components/PlacementDialog';
 import { BranchExplorer } from './components/BranchExplorer';
 import { MentalMathDojo } from './components/MentalMathDojo';
-import { CalculatorSuite } from './components/CalculatorSuite';
-import { VisualLabs, type VisualLabId } from './components/VisualLabs';
 import { FormulaDrawer } from './components/FormulaDrawer';
 import { ReviewQueueDialog } from './components/ReviewQueueDialog';
 import { StudyToolsHub } from './components/StudyToolsHub';
@@ -39,7 +37,7 @@ import {
   type StudyNotebookState,
 } from './lib/studyNotebook';
 
-type WorkspaceTab = 'curriculum' | 'mental-math' | 'study-tools' | 'labs' | 'calculator';
+type WorkspaceTab = 'curriculum' | 'mental-math' | 'study-tools';
 type CurriculumViewMode = 'catalog' | 'skill-tree';
 
 export function App() {
@@ -49,7 +47,6 @@ export function App() {
   const [activePathway, setActivePathway] = useState<'all' | PathwayId>('all');
   const [selectedBranch, setSelectedBranch] = useState<BranchItem | null>(null);
   const [selectedSectionId, setSelectedSectionId] = useState<string | null>(null);
-  const [activeVisualLab, setActiveVisualLab] = useState<VisualLabId>('calculus');
   const [preferences, setPreferences] = useState<UserPreferences>(() => loadPreferences());
   const [mastery, setMastery] = useState<MasteryState>(() => loadMasteryState());
   const [notebook, setNotebook] = useState<StudyNotebookState>(() => loadNotebook());
@@ -121,11 +118,6 @@ export function App() {
     setSelectedSectionId(sectionId ?? null);
   }
 
-  function openVisualLab(lab: VisualLabId) {
-    setActiveVisualLab(lab);
-    setWorkspaceTab('labs');
-  }
-
   return (
     <div className="min-h-screen px-3 py-4 sm:px-6 sm:py-6">
       <div className="aero-shell mx-auto max-w-7xl rounded-3xl p-4 sm:p-6 lg:p-8">
@@ -192,18 +184,6 @@ export function App() {
             >
               Study Tools
             </TabsTab>
-            <TabsTab
-              value="labs"
-              className="inline-flex min-h-9 items-center rounded-xl px-4 py-1.5 text-sm font-semibold text-[#2d4a66] transition-colors cursor-pointer hover:bg-white/80 data-selected:bg-[#0284c7] data-selected:text-white data-selected:shadow-sm"
-            >
-              Visual Labs
-            </TabsTab>
-            <TabsTab
-              value="calculator"
-              className="inline-flex min-h-9 items-center rounded-xl px-4 py-1.5 text-sm font-semibold text-[#2d4a66] transition-colors cursor-pointer hover:bg-white/80 data-selected:bg-[#0284c7] data-selected:text-white data-selected:shadow-sm"
-            >
-              Calculator
-            </TabsTab>
           </TabsList>
 
           <TabsPanel value="curriculum" className="mt-5 space-y-5">
@@ -222,7 +202,6 @@ export function App() {
                   setSelectedSectionId(null);
                 }}
                 onNavigateBranch={openBranch}
-                onOpenLab={openVisualLab}
               />
             ) : (
               <>
@@ -375,14 +354,6 @@ export function App() {
               }
               onQueueReviewBranches={handleQueueReviewBranches}
             />
-          </TabsPanel>
-
-          <TabsPanel value="labs" className="mt-6">
-            <VisualLabs key={activeVisualLab} initialLab={activeVisualLab} />
-          </TabsPanel>
-
-          <TabsPanel value="calculator" className="mt-6">
-            <CalculatorSuite />
           </TabsPanel>
         </Tabs>
       </div>

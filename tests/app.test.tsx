@@ -25,21 +25,13 @@ describe('Algebrain application shell', () => {
 
   it('switches workspace tabs cleanly via ui-sdk Tabs', () => {
     render(<App />);
+    expect(screen.queryByRole('tab', { name: /Visual Labs/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: /Calculator/i })).not.toBeInTheDocument();
+
     const dojoTab = screen.getByRole('tab', { name: /Mental Math/i });
     fireEvent.click(dojoTab);
     expect(screen.getByRole('heading', { name: 'Mental Math' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Squaring Numbers Ending in 5' })).toBeInTheDocument();
-
-    const calcTab = screen.getByRole('tab', { name: /Calculator/i });
-    fireEvent.click(calcTab);
-    expect(screen.getByRole('heading', { name: 'Calculator' })).toBeInTheDocument();
-    expect(screen.getByTestId('calculator-output')).toHaveTextContent('= 0.75');
-
-    const labsTab = screen.getByRole('tab', { name: /Visual Labs/i });
-    fireEvent.click(labsTab);
-    expect(screen.getByRole('heading', { name: 'Visual Labs' })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('tab', { name: /Unit Circle & Trig/i }));
-    expect(screen.getByText('Synchronized Sine Wave y = sin(theta)')).toBeInTheDocument();
 
     const toolsTab = screen.getByRole('tab', { name: /Study Tools/i });
     fireEvent.click(toolsTab);

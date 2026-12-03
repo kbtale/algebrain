@@ -5,7 +5,6 @@ import {
   generateMentalDrill,
 } from '../src/lib/mentalTricks';
 import { areAnswersEquivalent } from '../src/lib/mathEval';
-import { evaluateCalculatorInput, expressionToPreviewLatex } from '../src/lib/calculator';
 
 describe('Mental Math Tricks and Mnemonics engine', () => {
   it('ships 12 distinct mental calculation techniques with proofs and drill generators', () => {
@@ -25,43 +24,5 @@ describe('Mental Math Tricks and Mnemonics engine', () => {
         ).toBe(true);
       }
     }
-  });
-});
-
-describe('Scientific and Exact-Fraction Calculator engine', () => {
-  it('evaluates expressions in both radian and degree angle modes with exact fractions', () => {
-    const radRes = evaluateCalculatorInput('sin(pi / 6)', { angleMode: 'rad', variables: {} });
-    expect(radRes.ok).toBe(true);
-    if (radRes.ok) {
-      expect(radRes.value).toBeCloseTo(0.5, 6);
-      expect(radRes.exactFraction).toBe('1/2');
-    }
-
-    const degRes = evaluateCalculatorInput('sin(30) + cos(60)', { angleMode: 'deg', variables: {} });
-    expect(degRes.ok).toBe(true);
-    if (degRes.ok) {
-      expect(degRes.value).toBeCloseTo(1, 6);
-      expect(degRes.exactFraction).toBe('1');
-    }
-  });
-
-  it('substitutes user variables and formats clean LaTeX previews', () => {
-    const res = evaluateCalculatorInput('ans * 2 + x^2', {
-      angleMode: 'rad',
-      variables: { ans: 10, x: 3 },
-    });
-    expect(res.ok).toBe(true);
-    if (res.ok) {
-      expect(res.value).toBe(29);
-    }
-
-    const preview = expressionToPreviewLatex('sqrt(81) * pi / 3');
-    expect(preview).toContain('\\sqrt{81}');
-    expect(preview).toContain('\\pi');
-  });
-
-  it('returns structured errors on invalid calculator input without throwing', () => {
-    const bad = evaluateCalculatorInput('1 / (2 - 2)', { angleMode: 'rad', variables: {} });
-    expect(bad.ok).toBe(false);
   });
 });
