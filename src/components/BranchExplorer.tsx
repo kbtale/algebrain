@@ -4,11 +4,13 @@ import { Tabs, TabsList, TabsPanel, TabsTab } from '@ui-sdk/react/tabs';
 import {
   ArrowLeft,
   ArrowRight,
+  Bookmark,
   BookOpen,
   CheckCircle2,
   FlaskConical,
   GitBranch,
   Lightbulb,
+  NotebookPen,
   PenTool,
   Sparkles,
   Zap,
@@ -22,14 +24,19 @@ import {
 } from '../data/curriculum';
 import { MathBlock } from './MathBlock';
 import { PracticeSolver } from './PracticeSolver';
+import { MathScratchpad } from './MathScratchpad';
 import type { VisualLabId } from './VisualLabs';
 import { masteryLevelLabel, type MasteryState } from '../lib/mastery';
+import type { StudyNotebookState } from '../lib/studyNotebook';
 
 interface BranchExplorerProps {
   branch: BranchItem;
   initialSectionId?: string | null;
   mastery: MasteryState;
+  notebook: StudyNotebookState;
   onRecordProgress: (sectionId: string, outcome: 'success' | 'needs-review' | 'mastered') => void;
+  onToggleBookmark: (sectionId: string) => void;
+  onSaveNote: (sectionId: string, note: string) => void;
   onBack: () => void;
   onNavigateBranch: (branch: BranchItem, sectionId?: string) => void;
   onOpenLab?: (lab: VisualLabId) => void;
@@ -52,7 +59,10 @@ export function BranchExplorer({
   branch,
   initialSectionId = null,
   mastery,
+  notebook,
   onRecordProgress,
+  onToggleBookmark,
+  onSaveNote,
   onBack,
   onNavigateBranch,
   onOpenLab,
@@ -76,6 +86,7 @@ export function BranchExplorer({
 
   const [activeSectionId, setActiveSectionId] = useState<string>(defaultSectionId);
   const [lessonMode, setLessonMode] = useState<'learn' | 'practice'>('learn');
+  const [showScratchpad, setShowScratchpad] = useState(false);
 
   const currentIdx = Math.max(
     0,
@@ -241,25 +252,56 @@ export function BranchExplorer({
                 }
               }}
             >
-              <TabsList
-                aria-label="Lesson mode"
-                className="inline-flex flex-wrap gap-1.5 rounded-xl border border-sky-900/12 bg-sky-50/70 p-1"
-              >
-                <TabsTab
-                  value="learn"
-                  className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold text-[#2d4a66] cursor-pointer data-selected:bg-[#0284c7] data-selected:text-white"
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <TabsList
+                  aria-label="Lesson mode"
+                  className="inline-flex flex-wrap gap-1.5 rounded-xl border border-sky-900/12 bg-sky-50/70 p-1"
                 >
-                  <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
-                  Learn & Derivation
-                </TabsTab>
-                <TabsTab
-                  value="practice"
-                  className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold text-[#2d4a66] cursor-pointer data-selected:bg-[#0284c7] data-selected:text-white"
-                >
-                  <PenTool className="h-3.5 w-3.5" aria-hidden="true" />
-                  Practice & Step Solver
-                </TabsTab>
-              </TabsList>
+                  <TabsTab
+                    value="learn"
+                    className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold text-[#2d4a66] cursor-pointer data-selected:bg-[#0284c7] data-selected:text-white"
+                  >
+                    <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+                    Learn & Derivation
+                  </TabsTab>
+                  <TabsTab
+                    value="practice"
+                    className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold text-[#2d4a66] cursor-pointer data-selected:bg-[#0284c7] data-selected:text-white"
+                  >
+                    <PenTool className="h-3.5 w-3.5" aria-hidden="true" />
+                    Practice & Step Solver
+                  </TabsTab>
+                </TabsList>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button
+                    onClick={() => onToggleBookmark(currentEntry.section.id)}
+                    className={`inline-flex min-h-9 items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold cursor-pointer ${
+                      notebook.bookmarks.includes(currentEntry.section.id)
+                        ? 'aero-btn-primary'
+                        : 'aero-btn-glass'
+                    }`}
+                  >
+                    <Bookmark className="h-3.5 w-3.5" aria-hidden="true" />
+                    {notebook.bookmarks.includes(currentEntry.section.id) ? 'Bookmarked' : 'Bookmark'}
+                  </Button>
+                  <Button
+                    onClick={() => setShowScratchpad((s) => !s)}
+                    className={`inline-flex min-h-9 items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold cursor-pointer ${
+                      showScratchpad ? 'aero-btn-primary' : 'aero-btn-glass'
+                    }`}
+                  >
+                    <PenTool className="h-3.5 w-3.5" aria-hidden="true" />
+                    {showScratchpad ? 'Hide Scratchpad' : 'Scratchpad'}
+                  </Button>
+                </div>
+              </div>
+
+              {showScratchpad && (
+                <div className="mt-4 rounded-2xl border border-sky-900/12 bg-sky-50/70 p-4">
+                  <MathScratchpad compact />
+                </div>
+              )}
 
               <TabsPanel value="learn" className="mt-5 space-y-5">
                 <div className="border-b border-sky-900/10 pb-4">
@@ -349,6 +391,21 @@ export function BranchExplorer({
                       </Button>
                     </div>
                   </div>
+                </div>
+
+                <div className="rounded-2xl border border-sky-900/12 bg-white/90 p-4 space-y-2">
+                  <label className="flex items-center gap-1.5 text-xs font-semibold tracking-wide text-[#0369a1] uppercase">
+                    <NotebookPen className="h-3.5 w-3.5" aria-hidden="true" />
+                    Personal Study Note & Custom Mnemonic
+                  </label>
+                  <textarea
+                    aria-label="Personal study note for this section"
+                    rows={2}
+                    value={notebook.notes[currentEntry.section.id] ?? ''}
+                    onChange={(e) => onSaveNote(currentEntry.section.id, e.target.value)}
+                    placeholder="Jot down your own shortcut, memory hook, or reminder for this lesson..."
+                    className="w-full rounded-xl border border-sky-900/15 bg-white px-3 py-2 text-xs text-[#0b1f33] focus:border-[#0284c7] focus:outline-none"
+                  />
                 </div>
 
                 <div className="flex flex-wrap items-center justify-between gap-3 border-t border-sky-900/10 pt-4">

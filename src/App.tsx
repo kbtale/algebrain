@@ -11,6 +11,7 @@ import {
   Globe,
   LayoutGrid,
   Monitor,
+  NotebookPen,
   Sparkles,
   Trophy,
   Zap,
@@ -43,8 +44,17 @@ import { CalculatorSuite } from './components/CalculatorSuite';
 import { VisualLabs, type VisualLabId } from './components/VisualLabs';
 import { FormulaDrawer } from './components/FormulaDrawer';
 import { ReviewQueueDialog } from './components/ReviewQueueDialog';
+import { StudyToolsHub } from './components/StudyToolsHub';
+import {
+  loadNotebook,
+  recordFocusSession,
+  saveNotebook,
+  saveSectionNote,
+  toggleBookmark,
+  type StudyNotebookState,
+} from './lib/studyNotebook';
 
-type WorkspaceTab = 'curriculum' | 'mental-math' | 'labs' | 'calculator';
+type WorkspaceTab = 'curriculum' | 'mental-math' | 'study-tools' | 'labs' | 'calculator';
 type CurriculumViewMode = 'catalog' | 'skill-tree';
 
 export function App() {
@@ -57,6 +67,7 @@ export function App() {
   const [activeVisualLab, setActiveVisualLab] = useState<VisualLabId>('calculus');
   const [preferences, setPreferences] = useState<UserPreferences>(() => loadPreferences());
   const [mastery, setMastery] = useState<MasteryState>(() => loadMasteryState());
+  const [notebook, setNotebook] = useState<StudyNotebookState>(() => loadNotebook());
   const runtimeTarget = getRuntimeTarget();
 
   useEffect(() => {
@@ -85,6 +96,10 @@ export function App() {
   useEffect(() => {
     saveMasteryState(mastery);
   }, [mastery]);
+
+  useEffect(() => {
+    saveNotebook(notebook);
+  }, [notebook]);
 
   const masterySummary = useMemo(() => getMasterySummary(mastery), [mastery]);
 
@@ -196,6 +211,13 @@ export function App() {
               Mental Math Dojo
             </TabsTab>
             <TabsTab
+              value="study-tools"
+              className="inline-flex min-h-10 items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold text-[#2d4a66] transition-colors cursor-pointer hover:bg-white/80 data-selected:bg-[#0284c7] data-selected:text-white data-selected:shadow-sm"
+            >
+              <NotebookPen className="h-4 w-4" aria-hidden="true" />
+              Study Tools
+            </TabsTab>
+            <TabsTab
               value="labs"
               className="inline-flex min-h-10 items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold text-[#2d4a66] transition-colors cursor-pointer hover:bg-white/80 data-selected:bg-[#0284c7] data-selected:text-white data-selected:shadow-sm"
             >
@@ -218,7 +240,10 @@ export function App() {
                 branch={selectedBranch}
                 initialSectionId={selectedSectionId}
                 mastery={mastery}
+                notebook={notebook}
                 onRecordProgress={handleRecordProgress}
+                onToggleBookmark={(secId) => setNotebook((prev) => toggleBookmark(prev, secId))}
+                onSaveNote={(secId, text) => setNotebook((prev) => saveSectionNote(prev, secId, text))}
                 onBack={() => {
                   setSelectedBranch(null);
                   setSelectedSectionId(null);
@@ -417,6 +442,17 @@ export function App() {
 
           <TabsPanel value="mental-math" className="mt-6">
             <MentalMathDojo />
+          </TabsPanel>
+
+          <TabsPanel value="study-tools" className="mt-6">
+            <StudyToolsHub
+              branches={branches}
+              notebook={notebook}
+              onOpenSection={openBranch}
+              onCompleteFocusSession={(mins) =>
+                setNotebook((prev) => recordFocusSession(prev, mins))
+              }
+            />
           </TabsPanel>
 
           <TabsPanel value="labs" className="mt-6">
