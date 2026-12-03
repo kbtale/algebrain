@@ -40,6 +40,12 @@ describe('Algebrain application shell', () => {
     expect(screen.getByRole('heading', { name: 'Visual Math Labs' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('tab', { name: /Unit Circle & Trig/i }));
     expect(screen.getByText('Synchronized Sine Wave y = sin(theta)')).toBeInTheDocument();
+
+    const toolsTab = screen.getByRole('tab', { name: /Study Tools/i });
+    fireEvent.click(toolsTab);
+    expect(screen.getByRole('heading', { name: 'Study Tools & Recall Studio' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Reveal Answer' }));
+    expect(screen.getByRole('button', { name: 'Good' })).toBeInTheDocument();
   });
 
   it('opens the full Branch Explorer with chapters, intuition, and mental shortcuts', () => {
