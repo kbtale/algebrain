@@ -78,81 +78,86 @@ export function BranchExplorer({
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <Button
-          onClick={onBack}
-          className="aero-btn-glass inline-flex min-h-11 items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold cursor-pointer"
-        >
-          <ArrowLeft className="h-4 w-4 aero-accent" aria-hidden="true" />
-          All branches
-        </Button>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-sm">
+          <button
+            type="button"
+            onClick={onBack}
+            className="aero-ghost-btn inline-flex min-h-11 items-center gap-1.5 rounded-xl px-2.5 text-sm font-semibold aero-accent cursor-pointer"
+          >
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            Courses
+          </button>
+          <span className="aero-muted" aria-hidden="true">
+            /
+          </span>
+          <span className="font-semibold aero-ink">{branch.name}</span>
+        </nav>
 
-        <div className="text-sm font-medium aero-muted tabular-nums">
+        <div className="text-xs font-medium aero-muted tabular-nums">
           {pathway?.label}
           {curriculum ? `, Tier ${curriculum.tier}, ${curriculum.track}` : ''}
         </div>
       </div>
 
-      <section className="aero-pane overflow-hidden rounded-2xl">
-        <div className="grid gap-5 p-4 sm:p-6 lg:grid-cols-[240px_1fr] lg:items-center">
-          <div className="aspect-[16/9] w-full overflow-hidden rounded-xl bg-slate-900">
-            <img
-              src={branch.imageUrl}
-              alt={branch.name}
-              width={640}
-              height={360}
-              className="h-full w-full object-cover"
-            />
-          </div>
+      <section className="flex flex-col gap-4 border-b aero-divider pb-5 sm:flex-row sm:items-center">
+        <div className="aspect-[16/9] w-full shrink-0 overflow-hidden rounded-xl bg-slate-900 sm:w-44">
+          <img
+            src={branch.imageUrl}
+            alt={branch.name}
+            width={640}
+            height={360}
+            className="h-full w-full object-cover"
+          />
+        </div>
 
-          <div className="min-w-0 space-y-3">
-            <h2 className="text-2xl font-bold tracking-tight aero-ink sm:text-3xl">
-              {branch.name}
-            </h2>
-            <p className="text-sm leading-relaxed aero-muted sm:text-base">{branch.description}</p>
+        <div className="min-w-0 space-y-2">
+          <h1 className="text-2xl font-extrabold aero-ink">{branch.name}</h1>
+          <p className="max-w-3xl text-sm leading-relaxed aero-muted">{branch.description}</p>
 
-            <div className="flex flex-wrap gap-x-6 gap-y-2 pt-1 text-xs">
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="font-semibold aero-muted">Prerequisites:</span>
-                {prerequisites.length === 0 ? (
-                  <span className="aero-emerald font-semibold">Entry point</span>
-                ) : (
-                  prerequisites.map((pre) => (
-                    <Button
-                      key={pre.slug}
-                      onClick={() => onNavigateBranch(pre)}
-                      className="aero-btn-glass min-h-9 rounded-lg px-2.5 py-1 text-xs font-semibold cursor-pointer"
-                    >
-                      {pre.name}
-                    </Button>
-                  ))
-                )}
-              </div>
-
-              {unlocks.length > 0 && (
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="font-semibold aero-muted">Unlocks:</span>
-                  {unlocks.map((next) => (
-                    <Button
-                      key={next.slug}
-                      onClick={() => onNavigateBranch(next)}
-                      className="aero-btn-glass min-h-9 rounded-lg px-2.5 py-1 text-xs font-semibold cursor-pointer"
-                    >
-                      {next.name}
-                    </Button>
-                  ))}
-                </div>
+          <div className="flex flex-wrap gap-x-5 gap-y-2 pt-0.5 text-xs">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="font-semibold aero-muted">Prerequisites:</span>
+              {prerequisites.length === 0 ? (
+                <span className="aero-emerald font-semibold">Entry point</span>
+              ) : (
+                prerequisites.map((pre) => (
+                  <button
+                    key={pre.slug}
+                    type="button"
+                    onClick={() => onNavigateBranch(pre)}
+                    className="aero-chip min-h-9 rounded-full px-2.5 py-1 text-xs font-semibold cursor-pointer"
+                  >
+                    {pre.name}
+                  </button>
+                ))
               )}
             </div>
+
+            {unlocks.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="font-semibold aero-muted">Unlocks:</span>
+                {unlocks.map((next) => (
+                  <button
+                    key={next.slug}
+                    type="button"
+                    onClick={() => onNavigateBranch(next)}
+                    className="aero-chip min-h-9 rounded-full px-2.5 py-1 text-xs font-semibold cursor-pointer"
+                  >
+                    {next.name}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       </section>
 
       {curriculum && currentEntry && (
-        <div className="grid gap-5 lg:grid-cols-[300px_1fr] lg:items-start">
+        <div className="grid gap-6 lg:grid-cols-[270px_1fr] lg:items-start">
           <aside
             aria-label="Chapters and sections"
-            className="aero-pane min-w-0 rounded-2xl p-4 space-y-4"
+            className="min-w-0 space-y-4 lg:border-r lg:aero-divider lg:pr-5"
           >
             <div className="text-sm font-semibold aero-ink tabular-nums">
               Syllabus ({pluralize(flatSections.length, 'section', 'sections')})
@@ -200,7 +205,7 @@ export function BranchExplorer({
             ))}
           </aside>
 
-          <article className="aero-pane min-w-0 space-y-5 rounded-2xl p-4 sm:p-7">
+          <article className="min-w-0 space-y-5">
             <Tabs
               value={lessonMode}
               onValueChange={(val) => {
@@ -216,25 +221,25 @@ export function BranchExplorer({
                 >
                   <TabsTab
                     value="learn"
-                    className="aero-tab inline-flex min-h-11 items-center rounded-lg px-3.5 py-2 text-xs font-semibold cursor-pointer"
+                    className="aero-tab inline-flex min-h-11 items-center rounded-lg px-4 py-2 text-xs font-semibold cursor-pointer"
                   >
                     Learn
                   </TabsTab>
                   <TabsTab
                     value="practice"
-                    className="aero-tab inline-flex min-h-11 items-center rounded-lg px-3.5 py-2 text-xs font-semibold cursor-pointer"
+                    className="aero-tab inline-flex min-h-11 items-center rounded-lg px-4 py-2 text-xs font-semibold cursor-pointer"
                   >
                     Practice
                   </TabsTab>
                 </TabsList>
 
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex flex-wrap items-center gap-1">
                   <Button
                     onClick={() => onToggleBookmark(currentEntry.section.id)}
                     className={`inline-flex min-h-11 items-center rounded-xl px-3.5 py-2 text-xs font-semibold cursor-pointer ${
                       notebook.bookmarks.includes(currentEntry.section.id)
-                        ? 'aero-btn-primary'
-                        : 'aero-btn-glass'
+                        ? 'aero-tinted aero-accent border'
+                        : 'aero-ghost-btn'
                     }`}
                   >
                     {notebook.bookmarks.includes(currentEntry.section.id)
@@ -244,14 +249,14 @@ export function BranchExplorer({
                   <Button
                     onClick={() => setShowScratchpad((s) => !s)}
                     className={`inline-flex min-h-11 items-center rounded-xl px-3.5 py-2 text-xs font-semibold cursor-pointer ${
-                      showScratchpad ? 'aero-btn-primary' : 'aero-btn-glass'
+                      showScratchpad ? 'aero-tinted aero-accent border' : 'aero-ghost-btn'
                     }`}
                   >
                     {showScratchpad ? 'Hide scratchpad' : 'Scratchpad'}
                   </Button>
                   <Button
                     onClick={() => downloadBranchCheatSheet(branch, curriculum, notebook)}
-                    className="aero-btn-glass inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold cursor-pointer"
+                    className="aero-ghost-btn inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold cursor-pointer"
                   >
                     <Download className="h-3.5 w-3.5 aero-accent" aria-hidden="true" />
                     Export guide

@@ -164,60 +164,58 @@ export function MentalMathDojo() {
   }
 
   return (
-    <section className="aero-pane rounded-2xl p-4 sm:p-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-xl font-bold tracking-tight aero-ink">Mental Math</h2>
-
-        <div className="flex flex-wrap gap-1.5">
-          {CATEGORIES.map((cat) => (
-            <Button
-              key={cat}
-              onClick={() => setCategory(cat)}
-              className={`min-h-11 rounded-xl px-3.5 py-2 text-xs font-semibold cursor-pointer ${
-                category === cat ? 'aero-btn-primary' : 'aero-btn-glass'
-              }`}
-            >
-              {cat}
-            </Button>
-          ))}
-        </div>
-      </div>
-
-      <Tabs
-        value={dojoMode}
-        onValueChange={(val) => {
-          if (val === 'studio' || val === 'sprint' || val === 'mnemonics') {
-            setDojoMode(val);
-          }
-        }}
-        className="mt-4"
-      >
+    <Tabs
+      value={dojoMode}
+      onValueChange={(val) => {
+        if (val === 'studio' || val === 'sprint' || val === 'mnemonics') {
+          setDojoMode(val);
+        }
+      }}
+      className="space-y-6"
+    >
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-extrabold aero-ink">Mental math</h1>
         <TabsList
           aria-label="Mental Math modes"
           className="aero-tab-list inline-flex flex-wrap gap-1 rounded-xl p-1"
         >
           <TabsTab
             value="studio"
-            className="aero-tab inline-flex min-h-11 items-center rounded-lg px-3.5 py-2 text-xs font-semibold cursor-pointer"
+            className="aero-tab inline-flex min-h-11 items-center rounded-lg px-4 py-2 text-sm font-semibold cursor-pointer"
           >
             Techniques ({MENTAL_TRICKS.length})
           </TabsTab>
           <TabsTab
             value="sprint"
-            className="aero-tab inline-flex min-h-11 items-center rounded-lg px-3.5 py-2 text-xs font-semibold cursor-pointer"
+            className="aero-tab inline-flex min-h-11 items-center rounded-lg px-4 py-2 text-sm font-semibold cursor-pointer"
           >
             60s sprint
           </TabsTab>
           <TabsTab
             value="mnemonics"
-            className="aero-tab inline-flex min-h-11 items-center rounded-lg px-3.5 py-2 text-xs font-semibold cursor-pointer"
+            className="aero-tab inline-flex min-h-11 items-center rounded-lg px-4 py-2 text-sm font-semibold cursor-pointer"
           >
             Mnemonics ({MNEMONIC_CARDS.length})
           </TabsTab>
         </TabsList>
+      </header>
 
-        <TabsPanel value="studio" className="mt-5">
-          <div className="grid gap-6 lg:grid-cols-[290px_1fr] lg:items-start">
+      <TabsPanel value="studio" className="space-y-5">
+        <div className="flex flex-wrap gap-1.5">
+          {CATEGORIES.map((cat) => (
+            <button
+              key={cat}
+              type="button"
+              data-active={category === cat}
+              onClick={() => setCategory(cat)}
+              className="aero-chip min-h-11 rounded-full px-3.5 py-1.5 text-xs font-semibold cursor-pointer"
+            >
+              {cat}
+            </button>
+          ))}
+        </div>
+
+        <div className="grid gap-6 lg:grid-cols-[290px_1fr] lg:items-start">
             <div className="space-y-1">
               {filteredTricks.map((trick) => {
                 const active = trick.id === activeTrick.id;
@@ -354,7 +352,21 @@ export function MentalMathDojo() {
           </div>
         </TabsPanel>
 
-        <TabsPanel value="sprint" className="mt-5">
+        <TabsPanel value="sprint" className="space-y-5">
+          <div className="flex flex-wrap gap-1.5">
+            {CATEGORIES.map((cat) => (
+              <button
+                key={cat}
+                type="button"
+                data-active={category === cat}
+                onClick={() => setCategory(cat)}
+                className="aero-chip min-h-11 rounded-full px-3.5 py-1.5 text-xs font-semibold cursor-pointer"
+              >
+                {cat}
+              </button>
+            ))}
+          </div>
+
           <div className="space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-4 border-b aero-divider pb-4">
               <div>
@@ -469,7 +481,7 @@ export function MentalMathDojo() {
           </div>
         </TabsPanel>
 
-        <TabsPanel value="mnemonics" className="mt-5">
+        <TabsPanel value="mnemonics">
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
             {MNEMONIC_CARDS.map((card) => (
               <article
@@ -479,7 +491,7 @@ export function MentalMathDojo() {
                 <span className="text-xs font-medium aero-muted">{card.branch}</span>
                 <h3 className="text-base font-bold aero-ink">{card.title}</h3>
                 <p className="text-xs font-semibold aero-emerald">{card.hook}</p>
-                <div className="aero-subtle overflow-x-auto rounded-xl border px-3 py-2 text-center aero-ink">
+                <div className="aero-formula-strip overflow-x-auto px-3 py-2 text-center aero-ink">
                   <MathBlock expression={card.formula} className="text-sm" />
                 </div>
                 <p className="text-xs leading-relaxed aero-muted">{card.meaning}</p>
@@ -488,6 +500,5 @@ export function MentalMathDojo() {
           </div>
         </TabsPanel>
       </Tabs>
-    </section>
   );
 }

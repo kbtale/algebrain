@@ -7,7 +7,6 @@ import {
   DialogContent,
   DialogDescription,
   DialogTitle,
-  DialogTrigger,
 } from '@ui-sdk/react/dialog';
 import { CheckCircle2, ChevronRight, RotateCcw, X } from 'lucide-react';
 import type { BranchItem } from '../data/branches';
@@ -15,12 +14,18 @@ import { PLACEMENT_QUESTIONS, evaluatePlacement } from '../lib/placement';
 import { MathBlock } from './MathBlock';
 
 interface PlacementDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
   branches: BranchItem[];
   onOpenBranch: (branch: BranchItem) => void;
 }
 
-export function PlacementDialog({ branches, onOpenBranch }: PlacementDialogProps) {
-  const [open, setOpen] = useState(false);
+export function PlacementDialog({
+  open,
+  onOpenChange,
+  branches,
+  onOpenBranch,
+}: PlacementDialogProps) {
   const [stepIndex, setStepIndex] = useState(0);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [finished, setFinished] = useState(false);
@@ -54,14 +59,11 @@ export function PlacementDialog({ branches, onOpenBranch }: PlacementDialogProps
 
   function launchBranch(branch: BranchItem) {
     onOpenBranch(branch);
-    setOpen(false);
+    onOpenChange(false);
   }
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger className="aero-btn-primary inline-flex min-h-11 items-center rounded-xl px-4 py-2 text-sm font-semibold cursor-pointer">
-        Placement check
-      </DialogTrigger>
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogBackdrop />
       <DialogContent className="aero-pane overflow-y-auto rounded-2xl p-6 aero-ink">
         <div className="flex items-start justify-between gap-4">

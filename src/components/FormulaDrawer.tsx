@@ -5,21 +5,19 @@ import {
   DrawerContent,
   DrawerDescription,
   DrawerTitle,
-  DrawerTrigger,
 } from '@ui-sdk/react/drawer';
 import { X } from 'lucide-react';
 import { MNEMONIC_CARDS } from '../lib/mentalTricks';
 import { MathBlock } from './MathBlock';
 
-export function FormulaDrawer() {
+interface FormulaDrawerProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}
+
+export function FormulaDrawer({ open, onOpenChange }: FormulaDrawerProps) {
   return (
-    <Drawer side="right">
-      <DrawerTrigger
-        aria-label="Formula and mnemonic sheet"
-        className="aero-btn-glass inline-flex min-h-11 items-center rounded-xl px-3.5 py-2 text-sm font-medium cursor-pointer"
-      >
-        Formulas
-      </DrawerTrigger>
+    <Drawer side="right" open={open} onOpenChange={onOpenChange}>
       <DrawerBackdrop />
       <DrawerContent className="aero-pane rounded-l-3xl p-5 aero-ink shadow-2xl">
         <div className="flex items-start justify-between gap-3 border-b aero-divider pb-4">
