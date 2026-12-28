@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { Button } from '@ui-sdk/react/button';
-import { Download, Eraser, Grid, PenTool, Trash2, Undo2 } from 'lucide-react';
+import { Download, Eraser, Trash2, Undo2 } from 'lucide-react';
 
 interface StrokePoint {
   x: number;
@@ -21,9 +21,9 @@ interface MathScratchpadProps {
 }
 
 const INK_COLORS = [
-  { label: 'Ink Navy', value: '#0b1f33' },
-  { label: 'Aero Sky', value: '#0284c7' },
-  { label: 'Emerald', value: '#0f766e' },
+  { label: 'Ink navy', value: '#0b1f33' },
+  { label: 'Sky blue', value: '#0284c7' },
+  { label: 'Teal', value: '#0f766e' },
   { label: 'Amber', value: '#d97706' },
 ];
 
@@ -124,9 +124,7 @@ export function MathScratchpad({ compact = false }: MathScratchpadProps) {
   function handlePointerMove(event: PointerEvent<HTMLCanvasElement>) {
     if (!activeStroke) return;
     const pt = getPoint(event);
-    setActiveStroke((prev) =>
-      prev ? { ...prev, points: [...prev.points, pt] } : null,
-    );
+    setActiveStroke((prev) => (prev ? { ...prev, points: [...prev.points, pt] } : null));
   }
 
   function handlePointerUp() {
@@ -146,28 +144,34 @@ export function MathScratchpad({ compact = false }: MathScratchpadProps) {
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-sky-900/12 bg-white/88 p-2.5">
-        <div className="flex flex-wrap items-center gap-1.5">
-          {INK_COLORS.map((c) => (
-            <button
-              key={c.value}
-              type="button"
-              aria-label={`Select ${c.label}`}
-              onClick={() => {
-                setInkColor(c.value);
-                setEraserMode(false);
-              }}
-              className={`flex h-8 w-8 items-center justify-center rounded-full border-2 cursor-pointer ${
-                !eraserMode && inkColor === c.value
-                  ? 'border-[#0284c7] scale-110'
-                  : 'border-white shadow-sm'
-              }`}
-              style={{ backgroundColor: c.value }}
-            />
-          ))}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-1">
+          {INK_COLORS.map((c) => {
+            const selected = !eraserMode && inkColor === c.value;
+            return (
+              <button
+                key={c.value}
+                type="button"
+                aria-label={`Select ${c.label}`}
+                aria-pressed={selected}
+                onClick={() => {
+                  setInkColor(c.value);
+                  setEraserMode(false);
+                }}
+                className="flex h-11 w-11 items-center justify-center rounded-xl cursor-pointer"
+              >
+                <span
+                  className={`block h-6 w-6 rounded-full border-2 ${
+                    selected ? 'border-[#38bdf8] ring-2 ring-[#0284c7]/40' : 'border-white shadow-sm'
+                  }`}
+                  style={{ backgroundColor: c.value }}
+                />
+              </button>
+            );
+          })}
           <Button
             onClick={() => setEraserMode((e) => !e)}
-            className={`inline-flex min-h-8 items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold cursor-pointer ${
+            className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold cursor-pointer ${
               eraserMode ? 'aero-btn-primary' : 'aero-btn-glass'
             }`}
           >
@@ -181,18 +185,17 @@ export function MathScratchpad({ compact = false }: MathScratchpadProps) {
             <Button
               key={mode}
               onClick={() => setBackdrop(mode)}
-              className={`inline-flex min-h-8 items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold capitalize cursor-pointer ${
+              className={`min-h-11 rounded-xl px-3 py-2 text-xs font-semibold capitalize cursor-pointer ${
                 backdrop === mode ? 'aero-btn-primary' : 'aero-btn-glass'
               }`}
             >
-              <Grid className="h-3 w-3" aria-hidden="true" />
               {mode}
             </Button>
           ))}
           <Button
             disabled={strokes.length === 0}
             onClick={() => setStrokes((prev) => prev.slice(0, -1))}
-            className="aero-btn-glass inline-flex min-h-8 items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold disabled:opacity-45 cursor-pointer"
+            className="aero-btn-glass inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold disabled:opacity-45 cursor-pointer"
           >
             <Undo2 className="h-3.5 w-3.5" aria-hidden="true" />
             Undo
@@ -200,7 +203,7 @@ export function MathScratchpad({ compact = false }: MathScratchpadProps) {
           <Button
             disabled={strokes.length === 0}
             onClick={() => setStrokes([])}
-            className="aero-btn-glass inline-flex min-h-8 items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold disabled:opacity-45 cursor-pointer"
+            className="aero-btn-glass inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold disabled:opacity-45 cursor-pointer"
           >
             <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
             Clear
@@ -208,16 +211,16 @@ export function MathScratchpad({ compact = false }: MathScratchpadProps) {
           {!compact && (
             <Button
               onClick={handleDownload}
-              className="aero-btn-glass inline-flex min-h-8 items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold cursor-pointer"
+              className="aero-btn-glass inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold cursor-pointer"
             >
-              <Download className="h-3.5 w-3.5 text-[#0369a1]" aria-hidden="true" />
-              PNG
+              <Download className="h-3.5 w-3.5 aero-accent" aria-hidden="true" />
+              Export PNG
             </Button>
           )}
         </div>
       </div>
 
-      <div className="overflow-hidden rounded-2xl border border-sky-900/15 bg-white shadow-inner">
+      <div className="overflow-hidden rounded-2xl border aero-divider bg-white shadow-inner">
         <canvas
           ref={canvasRef}
           width={canvasWidth}
@@ -227,13 +230,8 @@ export function MathScratchpad({ compact = false }: MathScratchpadProps) {
           onPointerUp={handlePointerUp}
           onPointerCancel={handlePointerUp}
           className="block h-auto w-full touch-none cursor-crosshair"
-          aria-label="Interactive math drawing scratchpad"
+          aria-label="Math drawing scratchpad"
         />
-      </div>
-
-      <div className="flex items-center gap-1.5 text-xs text-[#2d4a66]">
-        <PenTool className="h-3.5 w-3.5 text-[#0369a1]" aria-hidden="true" />
-        Sketch triangles, number lines, algebra steps, or 2x2 matrices with mouse, touch, or stylus.
       </div>
     </div>
   );

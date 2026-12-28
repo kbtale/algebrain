@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react';
-import { Button } from '@ui-sdk/react/button';
 import { Tabs, TabsList, TabsPanel, TabsTab } from '@ui-sdk/react/tabs';
-import { ArrowRight } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import type { BranchItem } from '../data/branches';
 import { getAllSectionsIndex } from '../data/curriculum';
 import type { StudyNotebookState } from '../lib/studyNotebook';
@@ -54,8 +53,8 @@ export function StudyToolsHub({
   );
 
   return (
-    <section className="aero-pane space-y-5 rounded-2xl p-5 sm:p-6">
-      <h2 className="text-xl font-bold tracking-tight text-[#0b1f33]">Study Tools</h2>
+    <section className="aero-pane space-y-5 rounded-2xl p-4 sm:p-6">
+      <h2 className="text-xl font-bold tracking-tight aero-ink">Study tools</h2>
 
       <Tabs
         value={subTab}
@@ -73,37 +72,37 @@ export function StudyToolsHub({
       >
         <TabsList
           aria-label="Study tools"
-          className="flex flex-wrap gap-1.5 rounded-xl border border-sky-900/12 bg-sky-50/70 p-1"
+          className="aero-tab-list flex flex-wrap gap-1 rounded-xl p-1"
         >
           <TabsTab
             value="flashcards"
-            className="inline-flex min-h-9 items-center rounded-lg px-3.5 py-1.5 text-xs font-semibold text-[#2d4a66] cursor-pointer data-selected:bg-[#0284c7] data-selected:text-white"
+            className="aero-tab inline-flex min-h-11 items-center rounded-lg px-3.5 py-2 text-xs font-semibold cursor-pointer"
           >
             Flashcards (36)
           </TabsTab>
           <TabsTab
             value="exams"
-            className="inline-flex min-h-9 items-center rounded-lg px-3.5 py-1.5 text-xs font-semibold text-[#2d4a66] cursor-pointer data-selected:bg-[#0284c7] data-selected:text-white"
+            className="aero-tab inline-flex min-h-11 items-center rounded-lg px-3.5 py-2 text-xs font-semibold cursor-pointer"
           >
-            Mock Exams
+            Mock exams
           </TabsTab>
           <TabsTab
             value="scratchpad"
-            className="inline-flex min-h-9 items-center rounded-lg px-3.5 py-1.5 text-xs font-semibold text-[#2d4a66] cursor-pointer data-selected:bg-[#0284c7] data-selected:text-white"
+            className="aero-tab inline-flex min-h-11 items-center rounded-lg px-3.5 py-2 text-xs font-semibold cursor-pointer"
           >
             Scratchpad
           </TabsTab>
           <TabsTab
             value="notebook"
-            className="inline-flex min-h-9 items-center rounded-lg px-3.5 py-1.5 text-xs font-semibold text-[#2d4a66] cursor-pointer data-selected:bg-[#0284c7] data-selected:text-white"
+            className="aero-tab inline-flex min-h-11 items-center rounded-lg px-3.5 py-2 text-xs font-semibold cursor-pointer"
           >
             Notebook ({bookmarkedItems.length + notedItems.length})
           </TabsTab>
           <TabsTab
             value="timer"
-            className="inline-flex min-h-9 items-center rounded-lg px-3.5 py-1.5 text-xs font-semibold text-[#2d4a66] cursor-pointer data-selected:bg-[#0284c7] data-selected:text-white"
+            className="aero-tab inline-flex min-h-11 items-center rounded-lg px-3.5 py-2 text-xs font-semibold cursor-pointer"
           >
-            Focus Timer
+            Focus timer
           </TabsTab>
         </TabsList>
 
@@ -125,81 +124,69 @@ export function StudyToolsHub({
 
         <TabsPanel value="notebook" className="mt-5">
           <div className="grid gap-6 lg:grid-cols-2">
-            <div className="space-y-3 rounded-2xl border border-sky-900/12 bg-white/92 p-5">
-              <div className="text-xs font-semibold tracking-wide text-[#0369a1] uppercase">
-                Bookmarked Lessons ({bookmarkedItems.length})
-              </div>
+            <div className="space-y-3">
+              <h3 className="text-sm font-semibold aero-ink tabular-nums">
+                Bookmarked lessons ({bookmarkedItems.length})
+              </h3>
               {bookmarkedItems.length === 0 ? (
-                <p className="text-xs text-[#2d4a66]">
-                  Click the Bookmark button inside any lesson to pin tough sections here for fast
-                  review.
-                </p>
+                <p className="text-sm aero-muted">No bookmarked lessons yet.</p>
               ) : (
-                <div className="space-y-2">
+                <div className="divide-y aero-divider rounded-2xl border aero-surface">
                   {bookmarkedItems.map((item) => {
                     const branch = branches.find((b) => b.slug === item.branchSlug);
+                    if (!branch) return null;
                     return (
-                      <div
+                      <button
                         key={item.sectionId}
-                        className="flex items-center justify-between gap-2 rounded-xl border border-sky-900/10 bg-sky-50/60 p-3"
+                        type="button"
+                        onClick={() => onOpenSection(branch, item.sectionId)}
+                        className="aero-row-btn flex min-h-11 w-full items-center justify-between gap-3 px-4 py-3 text-left first:rounded-t-2xl last:rounded-b-2xl cursor-pointer"
                       >
-                        <div>
-                          <div className="text-[11px] font-semibold text-[#0369a1]">
+                        <span className="min-w-0">
+                          <span className="block text-xs font-medium aero-muted">
                             {item.branchName}
-                          </div>
-                          <div className="text-sm font-bold text-[#0b1f33]">{item.title}</div>
-                        </div>
-                        {branch && (
-                          <Button
-                            onClick={() => onOpenSection(branch, item.sectionId)}
-                            className="aero-btn-primary inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-semibold cursor-pointer"
-                          >
-                            Open
-                            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                          </Button>
-                        )}
-                      </div>
+                          </span>
+                          <span className="block truncate text-sm font-semibold aero-ink">
+                            {item.title}
+                          </span>
+                        </span>
+                        <ChevronRight className="h-4 w-4 shrink-0 aero-muted" aria-hidden="true" />
+                      </button>
                     );
                   })}
                 </div>
               )}
             </div>
 
-            <div className="space-y-3 rounded-2xl border border-sky-900/12 bg-white/92 p-5">
-              <div className="text-xs font-semibold tracking-wide text-[#0f766e] uppercase">
-                Personal Study Notes ({notedItems.length})
-              </div>
+            <div className="space-y-3">
+              <h3 className="text-sm font-semibold aero-ink tabular-nums">
+                Study notes ({notedItems.length})
+              </h3>
               {notedItems.length === 0 ? (
-                <p className="text-xs text-[#2d4a66]">
-                  Write your own intuition reminders or custom mnemonics inside any section and
-                  they will appear here automatically.
-                </p>
+                <p className="text-sm aero-muted">No study notes saved yet.</p>
               ) : (
-                <div className="space-y-2.5">
+                <div className="divide-y aero-divider rounded-2xl border aero-surface">
                   {notedItems.map((item) => {
                     const branch = branches.find((b) => b.slug === item.branchSlug);
+                    if (!branch) return null;
                     return (
-                      <div
+                      <button
                         key={item.sectionId}
-                        className="rounded-xl border border-teal-800/15 bg-teal-50/55 p-3.5"
+                        type="button"
+                        onClick={() => onOpenSection(branch, item.sectionId)}
+                        className="aero-row-btn flex min-h-11 w-full items-center justify-between gap-3 px-4 py-3 text-left first:rounded-t-2xl last:rounded-b-2xl cursor-pointer"
                       >
-                        <div className="flex items-center justify-between gap-2">
-                          <div className="text-xs font-bold text-[#0b1f33]">
-                            {item.branchName} · {item.title}
-                          </div>
-                          {branch && (
-                            <Button
-                              onClick={() => onOpenSection(branch, item.sectionId)}
-                              className="text-xs font-semibold text-[#0369a1] hover:underline cursor-pointer"
-                            >
-                              Jump
-                            </Button>
-                          )}
-                        </div>
-                        <p className="mt-1.5 whitespace-pre-wrap text-xs leading-relaxed text-[#2d4a66]">
-                          {item.note}
-                        </p>
-                      </div>
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-xs font-medium aero-muted">
+                            {item.branchName}
+                          </span>
+                          <span className="block text-sm font-semibold aero-ink">{item.title}</span>
+                          <span className="mt-1 block line-clamp-2 text-xs aero-muted">
+                            {item.note}
+                          </span>
+                        </span>
+                        <ChevronRight className="h-4 w-4 shrink-0 aero-muted" aria-hidden="true" />
+                      </button>
                     );
                   })}
                 </div>

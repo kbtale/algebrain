@@ -57,7 +57,7 @@ export function FlashcardsDeck() {
               setCardIndex(0);
               setFlipped(false);
             }}
-            className={`min-h-9 rounded-xl px-3 py-1.5 text-xs font-semibold cursor-pointer ${
+            className={`min-h-11 rounded-xl px-3 py-2 text-xs font-semibold tabular-nums cursor-pointer ${
               pathwayFilter === 'all' ? 'aero-btn-primary' : 'aero-btn-glass'
             }`}
           >
@@ -71,7 +71,7 @@ export function FlashcardsDeck() {
                 setCardIndex(0);
                 setFlipped(false);
               }}
-              className={`min-h-9 rounded-xl px-3 py-1.5 text-xs font-semibold cursor-pointer ${
+              className={`min-h-11 rounded-xl px-3 py-2 text-xs font-semibold cursor-pointer ${
                 pathwayFilter === p.id ? 'aero-btn-primary' : 'aero-btn-glass'
               }`}
             >
@@ -80,9 +80,9 @@ export function FlashcardsDeck() {
           ))}
         </div>
 
-        <div className="flex items-center gap-2 text-xs font-semibold">
-          <span className="rounded-full bg-teal-50 px-3 py-1 text-[#0f766e] border border-teal-800/15">
-            Reviewed today: {reviewedInSession}
+        <div className="flex items-center gap-3 text-xs font-semibold tabular-nums">
+          <span className="aero-muted">
+            Reviewed <strong className="aero-emerald">{reviewedInSession}</strong>
           </span>
           <Button
             onClick={() => {
@@ -90,85 +90,68 @@ export function FlashcardsDeck() {
               setCardIndex(0);
               setFlipped(false);
             }}
-            className="aero-btn-glass rounded-xl px-3 py-1.5 text-xs font-semibold cursor-pointer"
+            className="aero-btn-glass min-h-11 rounded-xl px-3.5 py-2 text-xs font-semibold cursor-pointer"
           >
-            {studyAll ? 'Showing All Cards' : `Due Queue (${activeCards.length})`}
+            {studyAll ? 'All cards' : `Due (${activeCards.length})`}
           </Button>
         </div>
       </div>
 
       {!currentCard ? (
-        <div className="rounded-2xl border border-teal-800/18 bg-teal-50/85 p-8 text-center">
-          <CheckCircle2 className="mx-auto h-8 w-8 text-[#0f766e]" aria-hidden="true" />
-          <h3 className="mt-2 text-lg font-bold text-[#0b1f33]">All due flashcards reviewed</h3>
-          <p className="mt-1 text-sm text-[#2d4a66]">
-            Great recall work. Switch to Practice All to drill any card ahead of schedule.
-          </p>
+        <div className="aero-callout-emerald rounded-2xl border p-8 text-center">
+          <CheckCircle2 className="mx-auto h-7 w-7 aero-emerald" aria-hidden="true" />
+          <h3 className="mt-2 text-lg font-bold aero-ink">No cards due</h3>
           <Button
             onClick={() => setStudyAll(true)}
-            className="aero-btn-primary mt-4 rounded-xl px-5 py-2.5 text-sm font-semibold cursor-pointer"
+            className="aero-btn-primary mt-4 min-h-11 rounded-xl px-5 py-2.5 text-sm font-semibold cursor-pointer"
           >
-            Practice All Cards
+            Practice all cards
           </Button>
         </div>
       ) : (
         <div className="mx-auto max-w-2xl space-y-4">
-          <div className="flex items-center justify-between text-xs font-semibold text-[#2d4a66]">
+          <div className="flex items-center justify-between text-xs font-semibold aero-muted tabular-nums">
             <span>
               Card {(cardIndex % activeCards.length) + 1} of {activeCards.length}
             </span>
-            <span className="rounded-full bg-sky-100 px-2.5 py-0.5 text-[#0369a1]">
-              {currentCard.tag}
-            </span>
+            <span>{currentCard.tag}</span>
           </div>
 
           <button
             type="button"
             onClick={() => setFlipped((f) => !f)}
-            className="aero-pane flex min-h-64 w-full flex-col justify-between rounded-3xl p-6 text-left transition-transform active:scale-[0.99] sm:p-8 cursor-pointer"
+            className="aero-surface flex min-h-64 w-full flex-col justify-between rounded-2xl border p-6 text-left transition-transform duration-100 active:scale-[0.99] sm:p-8 cursor-pointer"
           >
-            <div className="flex items-center justify-between text-xs font-semibold tracking-wide uppercase">
-              <span className={flipped ? 'text-[#0f766e]' : 'text-[#0369a1]'}>
-                {flipped ? 'Answer & Mental Hook' : 'Recall Prompt'}
+            <div className="flex items-center justify-between text-xs font-semibold">
+              <span className={flipped ? 'aero-emerald' : 'aero-accent'}>
+                {flipped ? 'Answer' : 'Prompt'}
               </span>
-              <span className="text-[#2d4a66]">Click to {flipped ? 'see prompt' : 'flip'}</span>
+              <span className="aero-muted">{flipped ? 'Show prompt' : 'Tap to flip'}</span>
             </div>
 
             {!flipped ? (
               <div className="my-6 space-y-4 text-center">
-                <p className="text-base font-bold text-[#0b1f33] sm:text-lg">{currentCard.front}</p>
+                <p className="text-base font-bold aero-ink sm:text-lg">{currentCard.front}</p>
                 {currentCard.frontLatex && (
-                  <div className="overflow-x-auto rounded-2xl bg-sky-50/85 px-4 py-3">
-                    <MathBlock
-                      expression={currentCard.frontLatex}
-                      display
-                      className="text-lg text-[#0b1f33]"
-                    />
+                  <div className="aero-tinted overflow-x-auto rounded-xl border px-4 py-3 aero-ink">
+                    <MathBlock expression={currentCard.frontLatex} display className="text-lg" />
                   </div>
                 )}
               </div>
             ) : (
               <div className="my-5 space-y-4 text-center">
-                <p className="text-base font-bold text-[#0b1f33]">{currentCard.back}</p>
+                <p className="text-base font-bold aero-ink">{currentCard.back}</p>
                 {currentCard.backLatex && (
-                  <div className="overflow-x-auto rounded-2xl border border-teal-800/18 bg-teal-50/80 px-4 py-3">
-                    <MathBlock
-                      expression={currentCard.backLatex}
-                      display
-                      className="text-lg text-[#0b1f33]"
-                    />
+                  <div className="aero-callout-emerald overflow-x-auto rounded-xl border px-4 py-3 aero-ink">
+                    <MathBlock expression={currentCard.backLatex} display className="text-lg" />
                   </div>
                 )}
-                <div className="inline-block rounded-xl bg-sky-50 px-3.5 py-2 text-xs font-semibold text-[#0369a1]">
-                  {currentCard.memoryTip}
-                </div>
+                <p className="text-xs font-semibold aero-accent">{currentCard.memoryTip}</p>
               </div>
             )}
 
-            <div className="text-center text-xs text-[#2d4a66]">
-              {flipped
-                ? 'Rate how cleanly you recalled it to schedule your next spaced review.'
-                : 'Think through the answer in your head first, then flip to check.'}
+            <div className="text-center text-xs aero-muted">
+              {flipped ? 'Rate recall below' : 'Answer in your head before flipping'}
             </div>
           </button>
 
@@ -176,13 +159,13 @@ export function FlashcardsDeck() {
             <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
               <Button
                 onClick={() => handleRate('again')}
-                className="min-h-11 rounded-xl border border-rose-500/35 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-900 hover:bg-rose-100 cursor-pointer"
+                className="aero-callout-rose min-h-11 rounded-xl border px-3 py-2 text-xs font-bold aero-rose-text cursor-pointer"
               >
                 Again (1d)
               </Button>
               <Button
                 onClick={() => handleRate('hard')}
-                className="min-h-11 rounded-xl border border-amber-500/35 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-900 hover:bg-amber-100 cursor-pointer"
+                className="aero-callout-amber min-h-11 rounded-xl border px-3 py-2 text-xs font-bold aero-amber-text cursor-pointer"
               >
                 Hard
               </Button>
@@ -194,7 +177,7 @@ export function FlashcardsDeck() {
               </Button>
               <Button
                 onClick={() => handleRate('easy')}
-                className="min-h-11 rounded-xl border border-teal-700/30 bg-teal-50 px-3 py-2 text-xs font-bold text-[#0f766e] hover:bg-teal-100 cursor-pointer"
+                className="aero-callout-emerald min-h-11 rounded-xl border px-3 py-2 text-xs font-bold aero-emerald cursor-pointer"
               >
                 Easy (4d+)
               </Button>
@@ -205,7 +188,7 @@ export function FlashcardsDeck() {
                 onClick={() => setFlipped(true)}
                 className="aero-btn-primary min-h-11 rounded-xl px-8 py-2.5 text-sm font-semibold cursor-pointer"
               >
-                Reveal Answer
+                Reveal answer
               </Button>
             </div>
           )}

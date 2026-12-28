@@ -16,12 +16,22 @@ declare global {
   }
 }
 
+export type ThemePreference = 'system' | 'light' | 'dark';
+
 export interface UserPreferences {
+  theme: ThemePreference;
   highClarity: boolean;
   reducedMotion: boolean;
 }
 
 const PREFS_KEY = 'algebrain:preferences:v1';
+
+function parseThemePreference(value: unknown): ThemePreference {
+  if (value === 'light' || value === 'dark' || value === 'system') {
+    return value;
+  }
+  return 'system';
+}
 
 export function getRuntimeTarget(): 'desktop' | 'web' {
   if (typeof window !== 'undefined' && window.algebrainDesktop) {
@@ -64,20 +74,21 @@ export async function loadBranches(): Promise<BranchItem[]> {
 
 export function loadPreferences(): UserPreferences {
   if (typeof window === 'undefined') {
-    return { highClarity: false, reducedMotion: false };
+    return { theme: 'system', highClarity: false, reducedMotion: false };
   }
   try {
     const raw = window.localStorage.getItem(PREFS_KEY);
     if (!raw) {
-      return { highClarity: false, reducedMotion: false };
+      return { theme: 'system', highClarity: false, reducedMotion: false };
     }
     const parsed = JSON.parse(raw) as Partial<UserPreferences>;
     return {
+      theme: parseThemePreference(parsed.theme),
       highClarity: Boolean(parsed.highClarity),
       reducedMotion: Boolean(parsed.reducedMotion),
     };
   } catch {
-    return { highClarity: false, reducedMotion: false };
+    return { theme: 'system', highClarity: false, reducedMotion: false };
   }
 }
 

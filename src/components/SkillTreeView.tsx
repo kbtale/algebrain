@@ -1,11 +1,9 @@
 import { useMemo, useState } from 'react';
 import { Button } from '@ui-sdk/react/button';
-import { ArrowRight } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import type { BranchItem } from '../data/branches';
-import {
-  CURRICULUM_BY_SLUG,
-  type CurriculumTrack,
-} from '../data/curriculum';
+import { CURRICULUM_BY_SLUG, type CurriculumTrack } from '../data/curriculum';
+import { pluralize } from '../lib/format';
 
 interface SkillTreeViewProps {
   branches: BranchItem[];
@@ -13,10 +11,10 @@ interface SkillTreeViewProps {
 }
 
 const TIER_META: Array<{ tier: 1 | 2 | 3 | 4; label: string; subtitle: string }> = [
-  { tier: 1, label: 'Tier 1: Foundations', subtitle: 'Arithmetic structure, number sense, and readiness' },
-  { tier: 2, label: 'Tier 2: Core Gateways', subtitle: 'Linear systems, quadratics, proofs, and applied ratios' },
-  { tier: 3, label: 'Tier 3: Analytical Bridges', subtitle: 'Logarithms, unit circle trig, pre-calculus, CS math, and finance' },
-  { tier: 4, label: 'Tier 4: Advanced & University', subtitle: 'Calculus, multivariable, linear algebra, discrete math, and game theory' },
+  { tier: 1, label: 'Tier 1: Foundations', subtitle: 'Arithmetic structure and readiness' },
+  { tier: 2, label: 'Tier 2: Core gateways', subtitle: 'Linear systems, quadratics, and proofs' },
+  { tier: 3, label: 'Tier 3: Analytical bridges', subtitle: 'Logs, trig, pre-calculus, and CS math' },
+  { tier: 4, label: 'Tier 4: Advanced', subtitle: 'Calculus, linear algebra, discrete math, game theory' },
 ];
 
 const TRACKS: Array<'All' | CurriculumTrack> = [
@@ -57,44 +55,45 @@ export function SkillTreeView({ branches, onOpenBranch }: SkillTreeViewProps) {
   const focusedBranch = focusedSlug ? branchBySlug.get(focusedSlug) ?? null : null;
 
   return (
-    <div className="space-y-5">
-      <div className="aero-pane rounded-2xl p-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h3 className="text-lg font-bold text-[#0b1f33]">Prerequisite Skill Tree</h3>
-          <div className="flex flex-wrap gap-1.5">
-            {TRACKS.map((track) => (
-              <Button
-                key={track}
-                onClick={() => setSelectedTrack(track)}
-                className={`min-h-9 rounded-xl px-3 py-1.5 text-xs font-semibold cursor-pointer ${
-                  selectedTrack === track ? 'aero-btn-primary' : 'aero-btn-glass'
-                }`}
-              >
-                {track}
-              </Button>
-            ))}
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="space-y-1">
+          <h2 className="text-lg font-bold aero-ink">Prerequisite skill tree</h2>
+          <div className="flex flex-wrap items-center gap-3 text-xs aero-muted">
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-2.5 w-2.5 rounded-full bg-[#0284c7]" aria-hidden="true" />
+              Selected
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-2.5 w-2.5 rounded-full bg-amber-500" aria-hidden="true" />
+              Prerequisite
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-2.5 w-2.5 rounded-full bg-teal-600" aria-hidden="true" />
+              Unlocks
+            </span>
+            {focusedBranch && (
+              <span className="font-semibold aero-accent tabular-nums">
+                {focusedBranch.name}:{' '}
+                {pluralize(focusedRelations.prereqs.size, 'prerequisite', 'prerequisites')},{' '}
+                {focusedRelations.unlocks.size} unlocked
+              </span>
+            )}
           </div>
         </div>
 
-        <div className="mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-sky-900/10 bg-sky-50/75 px-3.5 py-2.5 text-xs text-[#2d4a66]">
-          <span className="inline-flex items-center gap-1.5 font-medium text-[#0b1f33]">
-            <span className="h-2.5 w-2.5 rounded-full bg-[#0284c7]" />
-            Selected branch
-          </span>
-          <span className="inline-flex items-center gap-1.5 font-medium text-[#0b1f33]">
-            <span className="h-2.5 w-2.5 rounded-full bg-amber-500" />
-            Prerequisites
-          </span>
-          <span className="inline-flex items-center gap-1.5 font-medium text-[#0b1f33]">
-            <span className="h-2.5 w-2.5 rounded-full bg-teal-600" />
-            Unlocks next
-          </span>
-          {focusedBranch && (
-            <span className="ml-auto font-semibold text-[#0369a1]">
-              Inspecting: {focusedBranch.name} ({focusedRelations.prereqs.size} prereqs,{' '}
-              {focusedRelations.unlocks.size} unlocked)
-            </span>
-          )}
+        <div className="flex flex-wrap gap-1.5">
+          {TRACKS.map((track) => (
+            <Button
+              key={track}
+              onClick={() => setSelectedTrack(track)}
+              className={`min-h-11 rounded-xl px-3.5 py-2 text-xs font-semibold cursor-pointer ${
+                selectedTrack === track ? 'aero-btn-primary' : 'aero-btn-glass'
+              }`}
+            >
+              {track}
+            </Button>
+          ))}
         </div>
       </div>
 
@@ -106,10 +105,10 @@ export function SkillTreeView({ branches, onOpenBranch }: SkillTreeViewProps) {
           if (tierBranches.length === 0) return null;
 
           return (
-            <section key={tier} className="aero-pane rounded-2xl p-5">
-              <div className="mb-3.5 flex flex-wrap items-baseline justify-between gap-2 border-b border-sky-900/10 pb-2.5">
-                <h4 className="text-sm font-bold text-[#0b1f33]">{label}</h4>
-                <p className="text-xs text-[#2d4a66]">{subtitle}</p>
+            <section key={tier} className="aero-pane rounded-2xl p-4 sm:p-5">
+              <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2 border-b aero-divider pb-2.5">
+                <h3 className="text-sm font-bold aero-ink">{label}</h3>
+                <p className="text-xs aero-muted">{subtitle}</p>
               </div>
 
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
@@ -118,23 +117,26 @@ export function SkillTreeView({ branches, onOpenBranch }: SkillTreeViewProps) {
                   const isFocused = focusedSlug === branch.slug;
                   const isPrereq = focusedRelations.prereqs.has(branch.slug);
                   const isUnlocked = focusedRelations.unlocks.has(branch.slug);
+                  const chapterCount = curriculum?.chapters.length ?? 0;
+                  const sectionCount =
+                    curriculum?.chapters.reduce((sum, ch) => sum + ch.sections.length, 0) ?? 0;
 
-                  let ringClass = 'border-sky-900/15 bg-white/88';
-                  let badgeText: string | null = null;
-                  let badgeClass = '';
+                  let surfaceClass = 'aero-surface border aero-row-btn';
+                  let relationLabel: string | null = null;
+                  let relationClass = '';
 
                   if (isFocused) {
-                    ringClass = 'border-[#0284c7] bg-sky-50/95 ring-2 ring-[#0284c7]/35';
-                    badgeText = 'Focused';
-                    badgeClass = 'bg-[#0284c7] text-white';
+                    surfaceClass = 'aero-tinted border ring-2 ring-[#0284c7]/45';
+                    relationLabel = 'Selected';
+                    relationClass = 'aero-accent';
                   } else if (isPrereq) {
-                    ringClass = 'border-amber-500 bg-amber-50/95 ring-2 ring-amber-400/35';
-                    badgeText = 'Prerequisite';
-                    badgeClass = 'bg-amber-600 text-white';
+                    surfaceClass = 'aero-callout-amber border ring-2 ring-amber-500/40';
+                    relationLabel = 'Prerequisite';
+                    relationClass = 'aero-amber-text';
                   } else if (isUnlocked) {
-                    ringClass = 'border-teal-600 bg-teal-50/95 ring-2 ring-teal-500/35';
-                    badgeText = 'Unlocks Next';
-                    badgeClass = 'bg-teal-700 text-white';
+                    surfaceClass = 'aero-callout-emerald border ring-2 ring-teal-500/40';
+                    relationLabel = 'Unlocks';
+                    relationClass = 'aero-emerald';
                   }
 
                   return (
@@ -144,31 +146,26 @@ export function SkillTreeView({ branches, onOpenBranch }: SkillTreeViewProps) {
                       onMouseEnter={() => setFocusedSlug(branch.slug)}
                       onFocus={() => setFocusedSlug(branch.slug)}
                       onClick={() => onOpenBranch(branch)}
-                      className={`group flex min-w-0 flex-col justify-between rounded-xl border p-3.5 text-left transition-all cursor-pointer hover:shadow-md ${ringClass}`}
+                      className={`flex min-h-20 min-w-0 flex-col justify-between rounded-xl p-3.5 text-left transition-[border-color,background-color,box-shadow] duration-150 cursor-pointer ${surfaceClass}`}
                     >
-                      <div>
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="rounded-md bg-sky-900/8 px-2 py-0.5 text-[11px] font-semibold text-[#2d4a66]">
-                            {curriculum?.track ?? 'Core'}
-                          </span>
-                          {badgeText ? (
-                            <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${badgeClass}`}>
-                              {badgeText}
-                            </span>
-                          ) : (
-                            <ArrowRight
-                              className="h-3.5 w-3.5 text-[#0369a1] opacity-60 transition-transform group-hover:translate-x-0.5 group-hover:opacity-100"
-                              aria-hidden="true"
-                            />
-                          )}
+                      <div className="flex w-full items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="text-[11px] font-medium aero-muted">
+                            {relationLabel ? (
+                              <span className={`font-semibold ${relationClass}`}>
+                                {relationLabel}
+                              </span>
+                            ) : (
+                              curriculum?.track ?? 'Core'
+                            )}
+                          </div>
+                          <div className="mt-0.5 text-sm font-bold aero-ink">{branch.name}</div>
                         </div>
-                        <div className="mt-2 text-sm font-bold text-[#0b1f33] group-hover:text-[#0369a1]">
-                          {branch.name}
-                        </div>
+                        <ChevronRight className="mt-1 h-4 w-4 shrink-0 aero-muted" aria-hidden="true" />
                       </div>
-                      <div className="mt-2.5 text-[11px] font-medium text-[#2d4a66]">
-                        {curriculum?.chapters.length ?? 0} chapters,{' '}
-                        {curriculum?.chapters.reduce((sum, ch) => sum + ch.sections.length, 0) ?? 0} sections
+                      <div className="mt-2 text-xs aero-muted tabular-nums">
+                        {pluralize(chapterCount, 'chapter', 'chapters')},{' '}
+                        {pluralize(sectionCount, 'lesson', 'lessons')}
                       </div>
                     </button>
                   );

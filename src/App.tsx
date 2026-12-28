@@ -18,6 +18,7 @@ import {
   saveMasteryState,
   type MasteryState,
 } from './lib/mastery';
+import { formatNumber, pluralize } from './lib/format';
 import { MathBlock } from './components/MathBlock';
 import { SearchPalette } from './components/SearchPalette';
 import { SettingsDialog } from './components/SettingsDialog';
@@ -40,14 +41,67 @@ import {
 type WorkspaceTab = 'curriculum' | 'mental-math' | 'study-tools';
 type CurriculumViewMode = 'catalog' | 'skill-tree';
 
+interface InitialRouteState {
+  tab: WorkspaceTab;
+  view: CurriculumViewMode;
+  pathway: 'all' | PathwayId;
+  branchSlug: string | null;
+  sectionId: string | null;
+}
+
+const VALID_TABS = new Set<WorkspaceTab>(['curriculum', 'mental-math', 'study-tools']);
+const VALID_PATHWAYS = new Set<PathwayId>(PATHWAYS.map((p) => p.id));
+
+function readInitialRoute(): InitialRouteState {
+  if (typeof window === 'undefined') {
+    return {
+      tab: 'curriculum',
+      view: 'catalog',
+      pathway: 'all',
+      branchSlug: null,
+      sectionId: null,
+    };
+  }
+  const params = new URLSearchParams(window.location.search);
+  const rawTab = params.get('tab') as WorkspaceTab | null;
+  const rawView = params.get('view');
+  const rawPathway = params.get('pathway');
+  const rawBranch = params.get('branch');
+  const rawSection = params.get('section');
+
+  return {
+    tab: rawTab && VALID_TABS.has(rawTab) ? rawTab : 'curriculum',
+    view: rawView === 'skill-tree' ? 'skill-tree' : 'catalog',
+    pathway:
+      rawPathway && VALID_PATHWAYS.has(rawPathway as PathwayId)
+        ? (rawPathway as PathwayId)
+        : 'all',
+    branchSlug: rawBranch && BRANCHES.some((b) => b.slug === rawBranch) ? rawBranch : null,
+    sectionId: rawSection || null,
+  };
+}
+
+function getSystemDark(): boolean {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+    return false;
+  }
+  return window.matchMedia('(prefers-color-scheme: dark)').matches;
+}
+
 export function App() {
+  const initialRoute = useMemo(() => readInitialRoute(), []);
   const [branches, setBranches] = useState<BranchItem[]>(BRANCHES);
-  const [workspaceTab, setWorkspaceTab] = useState<WorkspaceTab>('curriculum');
-  const [curriculumView, setCurriculumView] = useState<CurriculumViewMode>('catalog');
-  const [activePathway, setActivePathway] = useState<'all' | PathwayId>('all');
-  const [selectedBranch, setSelectedBranch] = useState<BranchItem | null>(null);
-  const [selectedSectionId, setSelectedSectionId] = useState<string | null>(null);
+  const [workspaceTab, setWorkspaceTab] = useState<WorkspaceTab>(initialRoute.tab);
+  const [curriculumView, setCurriculumView] = useState<CurriculumViewMode>(initialRoute.view);
+  const [activePathway, setActivePathway] = useState<'all' | PathwayId>(initialRoute.pathway);
+  const [selectedBranch, setSelectedBranch] = useState<BranchItem | null>(() =>
+    initialRoute.branchSlug
+      ? BRANCHES.find((b) => b.slug === initialRoute.branchSlug) ?? null
+      : null,
+  );
+  const [selectedSectionId, setSelectedSectionId] = useState<string | null>(initialRoute.sectionId);
   const [preferences, setPreferences] = useState<UserPreferences>(() => loadPreferences());
+  const [systemDark, setSystemDark] = useState<boolean>(() => getSystemDark());
   const [mastery, setMastery] = useState<MasteryState>(() => loadMasteryState());
   const [notebook, setNotebook] = useState<StudyNotebookState>(() => loadNotebook());
   const runtimeTarget = getRuntimeTarget();
@@ -68,12 +122,62 @@ export function App() {
   }, []);
 
   useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+      return;
+    }
+    const media = window.matchMedia('(prefers-color-scheme: dark)');
+    const handleChange = (event: MediaQueryListEvent) => setSystemDark(event.matches);
+    media.addEventListener('change', handleChange);
+    return () => media.removeEventListener('change', handleChange);
+  }, []);
+
+  const resolvedTheme =
+    preferences.theme === 'system' ? (systemDark ? 'dark' : 'light') : preferences.theme;
+
+  useEffect(() => {
     const root = document.documentElement;
+    root.dataset.theme = resolvedTheme;
+    root.style.colorScheme = resolvedTheme;
     root.dataset.highClarity = String(preferences.highClarity);
     root.dataset.reducedMotion = String(preferences.reducedMotion);
     root.style.setProperty('--aero-bg-url', `url("${import.meta.env.BASE_URL}images/aero_bg.webp")`);
+    const themeMeta = document.querySelector('meta[name="theme-color"]');
+    if (themeMeta) {
+      themeMeta.setAttribute('content', resolvedTheme === 'dark' ? '#081526' : '#d8eefc');
+    }
     savePreferences(preferences);
-  }, [preferences]);
+  }, [preferences, resolvedTheme]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.location.protocol.startsWith('http')) {
+      return;
+    }
+    try {
+      const params = new URLSearchParams();
+      if (workspaceTab !== 'curriculum') {
+        params.set('tab', workspaceTab);
+      } else {
+        if (selectedBranch) {
+          params.set('branch', selectedBranch.slug);
+          if (selectedSectionId) {
+            params.set('section', selectedSectionId);
+          }
+        } else {
+          if (curriculumView === 'skill-tree') {
+            params.set('view', 'skill-tree');
+          }
+          if (activePathway !== 'all') {
+            params.set('pathway', activePathway);
+          }
+        }
+      }
+      const query = params.toString();
+      const nextUrl = `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`;
+      window.history.replaceState(null, '', nextUrl);
+    } catch {
+      return;
+    }
+  }, [workspaceTab, curriculumView, activePathway, selectedBranch, selectedSectionId]);
 
   useEffect(() => {
     saveMasteryState(mastery);
@@ -119,40 +223,12 @@ export function App() {
   }
 
   return (
-    <div className="min-h-screen px-3 py-4 sm:px-6 sm:py-6">
-      <div className="aero-shell mx-auto max-w-7xl rounded-3xl p-4 sm:p-6 lg:p-8">
-        <header className="flex flex-wrap items-center justify-between gap-4 border-b border-sky-900/10 pb-4">
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => {
-                setWorkspaceTab('curriculum');
-                setSelectedBranch(null);
-                setSelectedSectionId(null);
-              }}
-              aria-label="Algebrain home"
-              className="aero-btn-primary flex h-10 w-10 items-center justify-center rounded-xl text-base font-bold shadow-sm cursor-pointer"
-            >
-              <span aria-hidden="true">f(x)</span>
-            </button>
-            <h1 className="text-xl font-bold tracking-tight text-[#0b1f33] sm:text-2xl">
-              Algebrain
-            </h1>
-          </div>
+    <div className="min-h-screen px-2.5 py-3 sm:px-5 sm:py-5">
+      <a href="#main-content" className="skip-link">
+        Skip to main content
+      </a>
 
-          <div className="flex items-center gap-2">
-            <SearchPalette branches={branches} onSelectBranch={openBranch} />
-            <FormulaDrawer />
-            <SettingsDialog
-              preferences={preferences}
-              onChange={setPreferences}
-              runtimeTarget={runtimeTarget}
-              mastery={mastery}
-              onImportMastery={setMastery}
-            />
-          </div>
-        </header>
-
+      <div className="aero-shell mx-auto max-w-7xl rounded-3xl p-3.5 sm:p-6">
         <Tabs
           value={workspaceTab}
           onValueChange={(next) => {
@@ -160,201 +236,244 @@ export function App() {
               setWorkspaceTab(next as WorkspaceTab);
             }
           }}
-          className="mt-5"
         >
-          <TabsList
-            aria-label="Algebrain workspace"
-            className="flex flex-wrap gap-1.5 rounded-2xl border border-sky-900/12 bg-white/65 p-1.5"
-          >
-            <TabsTab
-              value="curriculum"
-              className="inline-flex min-h-9 items-center rounded-xl px-4 py-1.5 text-sm font-semibold text-[#2d4a66] transition-colors cursor-pointer hover:bg-white/80 data-selected:bg-[#0284c7] data-selected:text-white data-selected:shadow-sm"
-            >
-              Curriculum
-            </TabsTab>
-            <TabsTab
-              value="mental-math"
-              className="inline-flex min-h-9 items-center rounded-xl px-4 py-1.5 text-sm font-semibold text-[#2d4a66] transition-colors cursor-pointer hover:bg-white/80 data-selected:bg-[#0284c7] data-selected:text-white data-selected:shadow-sm"
-            >
-              Mental Math
-            </TabsTab>
-            <TabsTab
-              value="study-tools"
-              className="inline-flex min-h-9 items-center rounded-xl px-4 py-1.5 text-sm font-semibold text-[#2d4a66] transition-colors cursor-pointer hover:bg-white/80 data-selected:bg-[#0284c7] data-selected:text-white data-selected:shadow-sm"
-            >
-              Study Tools
-            </TabsTab>
-          </TabsList>
-
-          <TabsPanel value="curriculum" className="mt-5 space-y-5">
-            {selectedBranch ? (
-              <BranchExplorer
-                key={`${selectedBranch.slug}:${selectedSectionId ?? 'first'}`}
-                branch={selectedBranch}
-                initialSectionId={selectedSectionId}
-                mastery={mastery}
-                notebook={notebook}
-                onRecordProgress={handleRecordProgress}
-                onToggleBookmark={(secId) => setNotebook((prev) => toggleBookmark(prev, secId))}
-                onSaveNote={(secId, text) => setNotebook((prev) => saveSectionNote(prev, secId, text))}
-                onBack={() => {
+          <header className="flex flex-wrap items-center justify-between gap-3 border-b aero-divider pb-4">
+            <div className="flex flex-wrap items-center gap-3 sm:gap-5">
+              <button
+                type="button"
+                onClick={() => {
+                  setWorkspaceTab('curriculum');
                   setSelectedBranch(null);
                   setSelectedSectionId(null);
                 }}
-                onNavigateBranch={openBranch}
+                aria-label="Algebrain home"
+                className="flex min-h-11 items-center gap-2.5 rounded-xl pr-2 text-left cursor-pointer"
+              >
+                <span
+                  aria-hidden="true"
+                  className="aero-btn-primary flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-sm font-bold"
+                >
+                  f(x)
+                </span>
+                <h1 className="text-xl font-bold tracking-tight aero-ink" translate="no">
+                  Algebrain
+                </h1>
+              </button>
+
+              <TabsList
+                aria-label="Algebrain workspace"
+                className="aero-tab-list inline-flex flex-wrap gap-1 rounded-xl p-1"
+              >
+                <TabsTab
+                  value="curriculum"
+                  className="aero-tab inline-flex min-h-11 items-center rounded-lg px-3.5 py-2 text-sm font-semibold cursor-pointer"
+                >
+                  Curriculum
+                </TabsTab>
+                <TabsTab
+                  value="mental-math"
+                  className="aero-tab inline-flex min-h-11 items-center rounded-lg px-3.5 py-2 text-sm font-semibold cursor-pointer"
+                >
+                  Mental math
+                </TabsTab>
+                <TabsTab
+                  value="study-tools"
+                  className="aero-tab inline-flex min-h-11 items-center rounded-lg px-3.5 py-2 text-sm font-semibold cursor-pointer"
+                >
+                  Study tools
+                </TabsTab>
+              </TabsList>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <SearchPalette branches={branches} onSelectBranch={openBranch} />
+              <FormulaDrawer />
+              <SettingsDialog
+                preferences={preferences}
+                onChange={setPreferences}
+                runtimeTarget={runtimeTarget}
+                mastery={mastery}
+                onImportMastery={setMastery}
               />
-            ) : (
-              <>
-                <div className="aero-pane flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3 text-xs">
-                  <div className="flex flex-wrap items-center gap-4">
-                    <span className="font-bold text-[#0b1f33]">{masterySummary.totalXp} XP</span>
-                    <span className="font-semibold text-[#2d4a66]">
-                      Mastered:{' '}
-                      <strong className="text-[#0f766e]">
-                        {masterySummary.masteredSections} / {masterySummary.totalSections}
-                      </strong>{' '}
-                      lessons
-                    </span>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <PlacementDialog branches={branches} onOpenBranch={openBranch} />
-                    <Button
-                      onClick={() =>
-                        setCurriculumView((mode) =>
-                          mode === 'catalog' ? 'skill-tree' : 'catalog',
-                        )
-                      }
-                      className="aero-btn-glass inline-flex min-h-9 items-center rounded-xl px-3.5 py-1.5 text-xs font-semibold cursor-pointer"
-                    >
-                      {curriculumView === 'catalog' ? 'Skill Tree' : 'Branch Catalog'}
-                    </Button>
-                    <ReviewQueueDialog
-                      mastery={mastery}
-                      branches={branches}
-                      onOpenSection={openBranch}
-                    />
-                  </div>
-                </div>
+            </div>
+          </header>
 
-                {curriculumView === 'skill-tree' ? (
-                  <SkillTreeView branches={branches} onOpenBranch={openBranch} />
-                ) : (
-                  <section aria-label="Filter by learning pathway" className="space-y-4">
+          <main id="main-content" tabIndex={-1} className="mt-5 outline-none">
+            <TabsPanel value="curriculum" className="space-y-5">
+              {selectedBranch ? (
+                <BranchExplorer
+                  key={`${selectedBranch.slug}:${selectedSectionId ?? 'first'}`}
+                  branch={selectedBranch}
+                  initialSectionId={selectedSectionId}
+                  mastery={mastery}
+                  notebook={notebook}
+                  onRecordProgress={handleRecordProgress}
+                  onToggleBookmark={(secId) => setNotebook((prev) => toggleBookmark(prev, secId))}
+                  onSaveNote={(secId, text) =>
+                    setNotebook((prev) => saveSectionNote(prev, secId, text))
+                  }
+                  onBack={() => {
+                    setSelectedBranch(null);
+                    setSelectedSectionId(null);
+                  }}
+                  onNavigateBranch={openBranch}
+                />
+              ) : (
+                <>
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex flex-wrap items-center gap-4 text-sm tabular-nums">
+                      <span className="aero-muted font-medium">
+                        <strong className="aero-emerald font-semibold">
+                          {formatNumber(masterySummary.masteredSections)}
+                        </strong>
+                        /{formatNumber(masterySummary.totalSections)} mastered
+                      </span>
+                      {masterySummary.totalXp > 0 && (
+                        <span className="aero-ink font-semibold">
+                          {formatNumber(masterySummary.totalXp)} XP
+                        </span>
+                      )}
+                    </div>
+
                     <div className="flex flex-wrap items-center gap-2">
+                      <PlacementDialog branches={branches} onOpenBranch={openBranch} />
                       <Button
-                        onClick={() => setActivePathway('all')}
-                        className={`min-h-10 rounded-xl px-3.5 py-2 text-sm font-semibold cursor-pointer ${
-                          activePathway === 'all' ? 'aero-btn-primary' : 'aero-btn-glass'
-                        }`}
+                        onClick={() =>
+                          setCurriculumView((mode) =>
+                            mode === 'catalog' ? 'skill-tree' : 'catalog',
+                          )
+                        }
+                        className="aero-btn-glass inline-flex min-h-11 items-center rounded-xl px-4 py-2 text-sm font-semibold cursor-pointer"
                       >
-                        All Branches ({branches.length})
+                        {curriculumView === 'catalog' ? 'Skill tree' : 'Branch catalog'}
                       </Button>
-                      {PATHWAYS.map((pathway) => {
-                        const count = branches.filter((b) => b.pathway === pathway.id).length;
-                        const active = activePathway === pathway.id;
-                        return (
-                          <Button
-                            key={pathway.id}
-                            onClick={() => setActivePathway(pathway.id)}
-                            className={`min-h-10 rounded-xl px-3.5 py-2 text-sm font-semibold cursor-pointer ${
-                              active ? 'aero-btn-primary' : 'aero-btn-glass'
-                            }`}
-                          >
-                            {pathway.label} ({count})
-                          </Button>
-                        );
-                      })}
+                      <ReviewQueueDialog
+                        mastery={mastery}
+                        branches={branches}
+                        onOpenSection={openBranch}
+                      />
                     </div>
+                  </div>
 
-                    <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                      {filteredBranches.map((branch) => {
-                        const pathway = PATHWAYS.find((p) => p.id === branch.pathway);
-                        const curriculum = CURRICULUM_BY_SLUG[branch.slug];
-                        const sectionCount =
-                          curriculum?.chapters.reduce((sum, ch) => sum + ch.sections.length, 0) ?? 0;
-                        const completion = getBranchCompletionPercent(mastery, branch.slug);
+                  {curriculumView === 'skill-tree' ? (
+                    <SkillTreeView branches={branches} onOpenBranch={openBranch} />
+                  ) : (
+                    <section aria-label="Curriculum branches" className="space-y-4">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Button
+                          onClick={() => setActivePathway('all')}
+                          className={`min-h-11 rounded-xl px-3.5 py-2 text-sm font-semibold tabular-nums cursor-pointer ${
+                            activePathway === 'all' ? 'aero-btn-primary' : 'aero-btn-glass'
+                          }`}
+                        >
+                          All ({branches.length})
+                        </Button>
+                        {PATHWAYS.map((pathway) => {
+                          const count = branches.filter((b) => b.pathway === pathway.id).length;
+                          const active = activePathway === pathway.id;
+                          return (
+                            <Button
+                              key={pathway.id}
+                              onClick={() => setActivePathway(pathway.id)}
+                              className={`min-h-11 rounded-xl px-3.5 py-2 text-sm font-semibold tabular-nums cursor-pointer ${
+                                active ? 'aero-btn-primary' : 'aero-btn-glass'
+                              }`}
+                            >
+                              {pathway.label} ({count})
+                            </Button>
+                          );
+                        })}
+                      </div>
 
-                        return (
-                          <button
-                            key={branch.slug}
-                            type="button"
-                            onClick={() => openBranch(branch)}
-                            className="aero-card group flex min-w-0 flex-col overflow-hidden rounded-2xl text-left cursor-pointer"
-                          >
-                            <div className="relative h-40 w-full overflow-hidden bg-slate-900">
-                              <img
-                                src={branch.imageUrl}
-                                alt={branch.name}
-                                loading="lazy"
-                                className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-[1.03]"
-                              />
-                              <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#0b1f33]/75 to-transparent" />
-                              <span className="absolute top-3 left-3 rounded-full bg-white/92 px-2.5 py-0.5 text-xs font-semibold text-[#0b1f33] shadow-sm">
-                                {pathway?.label}
-                              </span>
-                              <span className="absolute right-3 bottom-3 rounded-full bg-sky-600/95 px-2.5 py-0.5 text-xs font-semibold text-white">
-                                Tier {curriculum?.tier ?? 1} · {sectionCount} lessons
-                              </span>
-                            </div>
+                      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                        {filteredBranches.map((branch, index) => {
+                          const curriculum = CURRICULUM_BY_SLUG[branch.slug];
+                          const sectionCount =
+                            curriculum?.chapters.reduce((sum, ch) => sum + ch.sections.length, 0) ??
+                            0;
+                          const completion = getBranchCompletionPercent(mastery, branch.slug);
 
-                            <div className="flex flex-1 flex-col gap-3 p-5">
-                              <div>
-                                <h3 className="text-base font-bold text-[#0b1f33] group-hover:text-[#0369a1]">
-                                  {branch.name}
-                                </h3>
-                                <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-[#2d4a66]">
-                                  {branch.description}
-                                </p>
+                          return (
+                            <button
+                              key={branch.slug}
+                              type="button"
+                              onClick={() => openBranch(branch)}
+                              className="aero-card aero-branch-item flex min-w-0 flex-col overflow-hidden rounded-2xl text-left cursor-pointer"
+                            >
+                              <div className="aspect-[16/9] w-full overflow-hidden bg-slate-900">
+                                <img
+                                  src={branch.imageUrl}
+                                  alt={branch.name}
+                                  width={640}
+                                  height={360}
+                                  loading={index < 6 ? 'eager' : 'lazy'}
+                                  fetchPriority={index < 6 ? 'high' : 'auto'}
+                                  className="h-full w-full object-cover"
+                                />
                               </div>
 
-                              <div className="mt-auto overflow-x-auto rounded-xl border border-sky-900/10 bg-sky-50/75 px-3 py-2 text-center">
-                                <MathBlock expression={branch.formula} className="text-sm text-[#0b1f33]" />
-                              </div>
-
-                              <div className="text-xs font-medium text-[#0f766e]">
-                                {branch.mentalHook}
-                              </div>
-
-                              {completion > 0 && (
-                                <div className="space-y-1 pt-1">
-                                  <div className="flex justify-between text-[11px] font-semibold text-[#0369a1]">
-                                    <span>Mastery</span>
-                                    <span>{completion}%</span>
-                                  </div>
-                                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-sky-900/10">
-                                    <div
-                                      className="h-full rounded-full bg-[#0f766e]"
-                                      style={{ width: `${completion}%` }}
-                                    />
-                                  </div>
+                              <div className="flex min-w-0 flex-1 flex-col gap-2.5 p-4">
+                                <div className="text-xs font-medium aero-muted tabular-nums">
+                                  Tier {curriculum?.tier ?? 1},{' '}
+                                  {pluralize(sectionCount, 'lesson', 'lessons')}
                                 </div>
-                              )}
-                            </div>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </section>
-                )}
-              </>
-            )}
-          </TabsPanel>
 
-          <TabsPanel value="mental-math" className="mt-6">
-            <MentalMathDojo />
-          </TabsPanel>
+                                <div className="min-w-0">
+                                  <h2 className="text-base font-bold aero-ink">{branch.name}</h2>
+                                  <p className="mt-1 line-clamp-2 text-sm leading-relaxed aero-muted">
+                                    {branch.description}
+                                  </p>
+                                </div>
 
-          <TabsPanel value="study-tools" className="mt-6">
-            <StudyToolsHub
-              branches={branches}
-              notebook={notebook}
-              onOpenSection={openBranch}
-              onCompleteFocusSession={(mins) =>
-                setNotebook((prev) => recordFocusSession(prev, mins))
-              }
-              onQueueReviewBranches={handleQueueReviewBranches}
-            />
-          </TabsPanel>
+                                <div className="aero-subtle mt-auto overflow-x-auto rounded-xl border px-3 py-2 text-center aero-ink">
+                                  <MathBlock expression={branch.formula} className="text-sm" />
+                                </div>
+
+                                <p className="text-xs font-medium aero-emerald">
+                                  {branch.mentalHook}
+                                </p>
+
+                                {completion > 0 && (
+                                  <div className="space-y-1 pt-0.5 tabular-nums">
+                                    <div className="flex justify-between text-xs font-semibold aero-accent">
+                                      <span>Progress</span>
+                                      <span>{completion}%</span>
+                                    </div>
+                                    <div className="aero-track h-1.5 w-full overflow-hidden rounded-full">
+                                      <div
+                                        className="h-full rounded-full bg-[#0f766e]"
+                                        style={{ width: `${completion}%` }}
+                                      />
+                                    </div>
+                                  </div>
+                                )}
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </section>
+                  )}
+                </>
+              )}
+            </TabsPanel>
+
+            <TabsPanel value="mental-math">
+              <MentalMathDojo />
+            </TabsPanel>
+
+            <TabsPanel value="study-tools">
+              <StudyToolsHub
+                branches={branches}
+                notebook={notebook}
+                onOpenSection={openBranch}
+                onCompleteFocusSession={(mins) =>
+                  setNotebook((prev) => recordFocusSession(prev, mins))
+                }
+                onQueueReviewBranches={handleQueueReviewBranches}
+              />
+            </TabsPanel>
+          </main>
         </Tabs>
       </div>
     </div>

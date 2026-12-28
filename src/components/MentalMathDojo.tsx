@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Button } from '@ui-sdk/react/button';
 import { Input } from '@ui-sdk/react/input';
 import { Tabs, TabsList, TabsPanel, TabsTab } from '@ui-sdk/react/tabs';
@@ -48,6 +48,8 @@ export function MentalMathDojo() {
     lastBreakdown: null as { ok: boolean; answer: string; steps: string[] } | null,
   });
 
+  const sprintInputRef = useRef<HTMLInputElement | null>(null);
+
   const filteredTricks =
     category === 'All'
       ? MENTAL_TRICKS
@@ -58,6 +60,9 @@ export function MentalMathDojo() {
 
   useEffect(() => {
     if (!sprintRunning) return;
+    if (typeof window !== 'undefined' && window.matchMedia?.('(pointer: fine)').matches) {
+      sprintInputRef.current?.focus();
+    }
     const interval = window.setInterval(() => {
       setSecondsLeft((prev) => {
         if (prev <= 1) {
@@ -159,350 +164,330 @@ export function MentalMathDojo() {
   }
 
   return (
-    <div className="space-y-6">
-      <section className="aero-pane rounded-2xl p-5 sm:p-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-xl font-bold tracking-tight text-[#0b1f33]">Mental Math</h2>
+    <section className="aero-pane rounded-2xl p-4 sm:p-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-xl font-bold tracking-tight aero-ink">Mental Math</h2>
 
-          <div className="flex flex-wrap gap-1.5">
-            {CATEGORIES.map((cat) => (
-              <Button
-                key={cat}
-                onClick={() => setCategory(cat)}
-                className={`min-h-9 rounded-xl px-3 py-1.5 text-xs font-semibold cursor-pointer ${
-                  category === cat ? 'aero-btn-primary' : 'aero-btn-glass'
-                }`}
-              >
-                {cat}
-              </Button>
-            ))}
-          </div>
+        <div className="flex flex-wrap gap-1.5">
+          {CATEGORIES.map((cat) => (
+            <Button
+              key={cat}
+              onClick={() => setCategory(cat)}
+              className={`min-h-11 rounded-xl px-3.5 py-2 text-xs font-semibold cursor-pointer ${
+                category === cat ? 'aero-btn-primary' : 'aero-btn-glass'
+              }`}
+            >
+              {cat}
+            </Button>
+          ))}
         </div>
+      </div>
 
-        <Tabs
-          value={dojoMode}
-          onValueChange={(val) => {
-            if (val === 'studio' || val === 'sprint' || val === 'mnemonics') {
-              setDojoMode(val);
-            }
-          }}
-          className="mt-4"
+      <Tabs
+        value={dojoMode}
+        onValueChange={(val) => {
+          if (val === 'studio' || val === 'sprint' || val === 'mnemonics') {
+            setDojoMode(val);
+          }
+        }}
+        className="mt-4"
+      >
+        <TabsList
+          aria-label="Mental Math modes"
+          className="aero-tab-list inline-flex flex-wrap gap-1 rounded-xl p-1"
         >
-          <TabsList
-            aria-label="Mental Math modes"
-            className="inline-flex flex-wrap gap-1.5 rounded-xl border border-sky-900/12 bg-sky-50/70 p-1"
+          <TabsTab
+            value="studio"
+            className="aero-tab inline-flex min-h-11 items-center rounded-lg px-3.5 py-2 text-xs font-semibold cursor-pointer"
           >
-            <TabsTab
-              value="studio"
-              className="inline-flex min-h-9 items-center rounded-lg px-3.5 py-1.5 text-xs font-semibold text-[#2d4a66] cursor-pointer data-selected:bg-[#0284c7] data-selected:text-white"
-            >
-              Techniques (12)
-            </TabsTab>
-            <TabsTab
-              value="sprint"
-              className="inline-flex min-h-9 items-center rounded-lg px-3.5 py-1.5 text-xs font-semibold text-[#2d4a66] cursor-pointer data-selected:bg-[#0284c7] data-selected:text-white"
-            >
-              60s Sprint
-            </TabsTab>
-            <TabsTab
-              value="mnemonics"
-              className="inline-flex min-h-9 items-center rounded-lg px-3.5 py-1.5 text-xs font-semibold text-[#2d4a66] cursor-pointer data-selected:bg-[#0284c7] data-selected:text-white"
-            >
-              Mnemonics ({MNEMONIC_CARDS.length})
-            </TabsTab>
-          </TabsList>
+            Techniques ({MENTAL_TRICKS.length})
+          </TabsTab>
+          <TabsTab
+            value="sprint"
+            className="aero-tab inline-flex min-h-11 items-center rounded-lg px-3.5 py-2 text-xs font-semibold cursor-pointer"
+          >
+            60s sprint
+          </TabsTab>
+          <TabsTab
+            value="mnemonics"
+            className="aero-tab inline-flex min-h-11 items-center rounded-lg px-3.5 py-2 text-xs font-semibold cursor-pointer"
+          >
+            Mnemonics ({MNEMONIC_CARDS.length})
+          </TabsTab>
+        </TabsList>
 
-          <TabsPanel value="studio" className="mt-5">
-            <div className="grid gap-6 lg:grid-cols-[310px_1fr] lg:items-start">
-              <div className="space-y-2 rounded-2xl border border-sky-900/10 bg-white/80 p-3">
-                {filteredTricks.map((trick) => {
-                  const active = trick.id === activeTrick.id;
-                  return (
-                    <button
-                      key={trick.id}
-                      type="button"
-                      onClick={() => selectTrick(trick.id)}
-                      className={`w-full rounded-xl p-3 text-left transition-colors cursor-pointer ${
-                        active
-                          ? 'aero-btn-primary text-white'
-                          : 'border border-sky-900/10 bg-white/90 text-[#0b1f33] hover:border-sky-500/40 hover:bg-sky-50/70'
-                      }`}
-                    >
-                      <div className="text-xs font-bold">{trick.name}</div>
-                      <div
-                        className={`mt-0.5 text-[11px] ${
-                          active ? 'text-sky-100' : 'text-[#2d4a66]'
-                        }`}
-                      >
-                        {trick.category}
-                      </div>
-                    </button>
-                  );
-                })}
+        <TabsPanel value="studio" className="mt-5">
+          <div className="grid gap-6 lg:grid-cols-[290px_1fr] lg:items-start">
+            <div className="space-y-1">
+              {filteredTricks.map((trick) => {
+                const active = trick.id === activeTrick.id;
+                return (
+                  <button
+                    key={trick.id}
+                    type="button"
+                    onClick={() => selectTrick(trick.id)}
+                    className={`flex min-h-11 w-full flex-col justify-center rounded-xl px-3.5 py-2.5 text-left cursor-pointer ${
+                      active
+                        ? 'aero-btn-primary'
+                        : 'aero-row-btn border border-transparent aero-ink'
+                    }`}
+                  >
+                    <div className="text-xs font-bold">{trick.name}</div>
+                    <div className={`mt-0.5 text-[11px] ${active ? 'text-sky-100' : 'aero-muted'}`}>
+                      {trick.category}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="min-w-0 space-y-5 border-t aero-divider pt-5 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-6">
+              <div className="flex flex-wrap items-start justify-between gap-3 border-b aero-divider pb-4">
+                <div>
+                  <h3 className="text-xl font-bold aero-ink">{activeTrick.name}</h3>
+                  <p className="mt-1 text-sm aero-muted">{activeTrick.tagline}</p>
+                </div>
+                <span className="text-xs font-semibold aero-muted tabular-nums">
+                  Streak <strong className="aero-ink">{studioStreak}</strong>
+                </span>
               </div>
 
-              <div className="min-w-0 space-y-5 rounded-2xl border border-sky-900/12 bg-white/92 p-5 sm:p-6">
-                <div className="flex flex-wrap items-start justify-between gap-3 border-b border-sky-900/10 pb-4">
-                  <div>
-                    <span className="rounded-full bg-teal-50 px-2.5 py-0.5 text-xs font-semibold text-[#0f766e]">
-                      {activeTrick.category}
-                    </span>
-                    <h3 className="mt-1.5 text-xl font-bold text-[#0b1f33]">{activeTrick.name}</h3>
-                    <p className="mt-1 text-sm text-[#2d4a66]">{activeTrick.tagline}</p>
-                  </div>
-                  <span className="rounded-full border border-amber-500/30 bg-amber-50 px-3 py-1 text-xs font-bold text-amber-800">
-                    Streak: {studioStreak}
-                  </span>
+              <div className="aero-tinted overflow-x-auto rounded-2xl border p-4 text-center aero-ink">
+                <div className="text-xs font-semibold aero-accent">Algebraic proof</div>
+                <MathBlock expression={activeTrick.proofLatex} display className="mt-1.5 text-base" />
+                <p className="mt-2 text-xs leading-relaxed aero-muted">{activeTrick.whyItWorks}</p>
+              </div>
+
+              <div className="space-y-1">
+                <h4 className="text-sm font-semibold aero-emerald">Mental hook</h4>
+                <p className="text-sm font-medium aero-ink">{activeTrick.mnemonic}</p>
+                <p className="font-mono text-xs aero-emerald">{activeTrick.example}</p>
+              </div>
+
+              <div className="space-y-3 border-t aero-divider pt-5">
+                <div className="flex items-center justify-between gap-2">
+                  <h4 className="text-sm font-semibold aero-ink">Live drill</h4>
+                  <Button
+                    onClick={nextStudioDrill}
+                    className="aero-btn-glass inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold cursor-pointer"
+                  >
+                    <RefreshCw className="h-3.5 w-3.5 aero-accent" aria-hidden="true" />
+                    New drill
+                  </Button>
                 </div>
 
-                <div className="overflow-x-auto rounded-2xl border border-sky-900/12 bg-sky-50/85 p-4 text-center">
-                  <div className="text-xs font-semibold tracking-wide text-[#0369a1] uppercase">
-                    Algebraic Proof (Why It Works)
-                  </div>
-                  <MathBlock
-                    expression={activeTrick.proofLatex}
-                    display
-                    className="mt-1.5 text-base text-[#0b1f33]"
+                <p className="text-sm font-medium aero-ink">{drill.promptText}</p>
+                <div className="aero-subtle overflow-x-auto rounded-xl border px-4 py-3 text-center aero-ink">
+                  <MathBlock expression={drill.promptLatex} display className="text-xl" />
+                </div>
+
+                <form onSubmit={handleStudioSubmit} className="flex flex-wrap gap-2.5">
+                  <Input
+                    aria-label="Mental drill answer"
+                    value={answer}
+                    onValueChange={(v) => {
+                      setAnswer(v);
+                      if (feedback !== 'idle') setFeedback('idle');
+                    }}
+                    placeholder="Enter result…"
+                    autoComplete="off"
+                    spellCheck={false}
+                    className="aero-input min-h-11 min-w-44 flex-1 rounded-xl px-4 py-2 text-base font-semibold sm:text-sm"
                   />
-                  <p className="mt-2 text-xs leading-relaxed text-[#2d4a66]">
-                    {activeTrick.whyItWorks}
-                  </p>
-                </div>
+                  <Button
+                    type="submit"
+                    className="aero-btn-primary min-h-11 rounded-xl px-5 py-2 text-sm font-semibold cursor-pointer"
+                  >
+                    Check answer
+                  </Button>
+                  <Button
+                    type="button"
+                    onClick={() => setShowBreakdown((b) => !b)}
+                    className="aero-btn-glass min-h-11 rounded-xl px-4 py-2 text-xs font-semibold cursor-pointer"
+                  >
+                    {showBreakdown ? 'Hide steps' : 'Show steps'}
+                  </Button>
+                </form>
 
-                <div className="rounded-2xl border border-teal-800/18 bg-teal-50/85 p-4">
-                  <div className="text-xs font-semibold tracking-wide text-[#0f766e] uppercase">
-                    Mental Hook & Example
-                  </div>
-                  <p className="mt-1 text-sm font-semibold text-[#0b1f33]">
-                    {activeTrick.mnemonic}
-                  </p>
-                  <p className="mt-1.5 font-mono text-xs text-[#0f766e]">{activeTrick.example}</p>
-                </div>
-
-                <div className="rounded-2xl border border-sky-900/15 bg-white p-5 shadow-sm">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-semibold tracking-wide text-[#0369a1] uppercase">
-                      Live Mental Drill
+                {feedback === 'correct' && (
+                  <div
+                    role="status"
+                    aria-live="polite"
+                    className="aero-callout-emerald flex flex-wrap items-center justify-between gap-2 rounded-xl border p-3 text-sm font-semibold"
+                  >
+                    <span className="inline-flex items-center gap-1.5">
+                      <CheckCircle2 className="h-4 w-4 aero-emerald" aria-hidden="true" />
+                      Correct. Answer: {drill.displayAnswer}
                     </span>
                     <Button
                       onClick={nextStudioDrill}
-                      className="aero-btn-glass inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold cursor-pointer"
+                      className="aero-btn-primary min-h-10 rounded-lg px-3.5 py-1.5 text-xs font-semibold cursor-pointer"
                     >
-                      <RefreshCw className="h-3.5 w-3.5 text-[#0369a1]" aria-hidden="true" />
-                      Fresh Drill
+                      Next drill
                     </Button>
                   </div>
+                )}
 
-                  <p className="mt-2 text-sm font-semibold text-[#0b1f33]">{drill.promptText}</p>
-                  <div className="mt-2.5 overflow-x-auto rounded-xl bg-sky-50/90 px-4 py-3 text-center">
-                    <MathBlock expression={drill.promptLatex} display className="text-xl text-[#0b1f33]" />
+                {feedback === 'incorrect' && (
+                  <div
+                    role="alert"
+                    aria-live="polite"
+                    className="aero-callout-rose flex items-center gap-2 rounded-xl border p-3 text-sm font-medium"
+                  >
+                    <XCircle className="h-4 w-4 shrink-0 aero-rose-text" aria-hidden="true" />
+                    Expected {drill.displayAnswer}. Review the steps below and retry.
                   </div>
+                )}
 
-                  <form onSubmit={handleStudioSubmit} className="mt-4 flex flex-wrap gap-2.5">
-                    <Input
-                      aria-label="Mental drill answer"
-                      value={answer}
-                      onValueChange={(v) => {
-                        setAnswer(v);
-                        if (feedback !== 'idle') setFeedback('idle');
-                      }}
-                      placeholder="Type mental result..."
-                      autoComplete="off"
-                      className="min-h-11 flex-1 min-w-44 rounded-xl border border-sky-900/20 bg-white px-4 py-2 text-sm font-semibold text-[#0b1f33] focus:border-[#0284c7] focus:outline-none"
-                    />
-                    <Button
-                      type="submit"
-                      className="aero-btn-primary min-h-11 rounded-xl px-5 py-2 text-sm font-semibold cursor-pointer"
-                    >
-                      Check
-                    </Button>
-                    <Button
-                      type="button"
-                      onClick={() => setShowBreakdown((b) => !b)}
-                      className="aero-btn-glass min-h-11 rounded-xl px-4 py-2 text-xs font-semibold cursor-pointer"
-                    >
-                      {showBreakdown ? 'Hide Steps' : 'Mental Breakdown'}
-                    </Button>
-                  </form>
-
-                  {feedback === 'correct' && (
-                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-600/30 bg-emerald-50 p-3 text-sm font-bold text-emerald-950">
-                      <span className="inline-flex items-center gap-1.5">
-                        <CheckCircle2 className="h-4 w-4 text-emerald-600" aria-hidden="true" />
-                        Fast and accurate! Answer: {drill.displayAnswer}
-                      </span>
-                      <Button
-                        onClick={nextStudioDrill}
-                        className="aero-btn-primary rounded-lg px-3.5 py-1.5 text-xs font-semibold cursor-pointer"
-                      >
-                        Next Drill
-                      </Button>
-                    </div>
-                  )}
-
-                  {feedback === 'incorrect' && (
-                    <div className="mt-3 flex items-center gap-2 rounded-xl border border-rose-500/30 bg-rose-50 p-3 text-sm font-semibold text-rose-950">
-                      <XCircle className="h-4 w-4 shrink-0 text-rose-600" aria-hidden="true" />
-                      Target was {drill.displayAnswer}. Review the mental breakdown below and try a fresh one.
-                    </div>
-                  )}
-
-                  {showBreakdown && (
-                    <ol className="mt-3 space-y-1.5 rounded-xl border border-sky-900/10 bg-sky-50/70 p-3.5 text-xs text-[#0b1f33]">
-                      {drill.breakdown.map((step, idx) => (
-                        <li key={step} className="flex items-start gap-2">
-                          <span className="font-bold text-[#0369a1]">{idx + 1}.</span>
-                          <span>{step}</span>
-                        </li>
-                      ))}
-                    </ol>
-                  )}
-                </div>
+                {showBreakdown && (
+                  <ol className="space-y-1.5 pt-1 text-xs aero-ink">
+                    {drill.breakdown.map((step, idx) => (
+                      <li key={step} className="flex items-start gap-2">
+                        <span className="font-bold aero-accent tabular-nums">{idx + 1}.</span>
+                        <span>{step}</span>
+                      </li>
+                    ))}
+                  </ol>
+                )}
               </div>
             </div>
-          </TabsPanel>
+          </div>
+        </TabsPanel>
 
-          <TabsPanel value="sprint" className="mt-5">
-            <div className="rounded-2xl border border-sky-900/12 bg-white/92 p-6">
-              <div className="flex flex-wrap items-center justify-between gap-4 border-b border-sky-900/10 pb-4">
-                <div>
-                  <h3 className="text-lg font-bold text-[#0b1f33]">
-                    60-Second Mixed Fluency Sprint
-                  </h3>
-                  <p className="text-xs text-[#2d4a66]">
-                    Draws rapidly across {filteredTricks.length} active tricks in the selected category.
-                  </p>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2 text-xs font-bold">
-                  <span className="rounded-full bg-sky-100 px-3 py-1.5 text-[#0369a1]">
-                    {secondsLeft}s
-                  </span>
-                  <span className="rounded-full bg-teal-50 px-3 py-1.5 text-[#0f766e]">
-                    {sprintStats.correct} / {sprintStats.attempts}
-                  </span>
-                  <span className="rounded-full bg-amber-50 px-3 py-1.5 text-amber-800">
-                    Best Streak: {sprintStats.bestStreak}
-                  </span>
-                </div>
+        <TabsPanel value="sprint" className="mt-5">
+          <div className="space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-4 border-b aero-divider pb-4">
+              <div>
+                <h3 className="text-lg font-bold aero-ink">60-second sprint</h3>
+                <p className="text-xs aero-muted tabular-nums">
+                  {filteredTricks.length} active tricks in {category}.
+                </p>
               </div>
 
-              {!sprintRunning && !sprintFinished && (
-                <div className="py-8 text-center">
-                  <p className="mx-auto max-w-md text-sm text-[#2d4a66]">
-                    Hit start, compute each expression in your head using the algebraic shortcuts,
-                    and press Enter to fire through as many as you can in 60 seconds.
-                  </p>
-                  <Button
-                    onClick={startSprint}
-                    className="aero-btn-primary mt-5 inline-flex min-h-11 items-center gap-2 rounded-xl px-6 py-2.5 text-sm font-semibold cursor-pointer"
-                  >
-                    <Play className="h-4 w-4" aria-hidden="true" />
-                    Start 60s Sprint
-                  </Button>
-                </div>
-              )}
-
-              {sprintRunning && (
-                <div className="mt-5 space-y-4">
-                  <div className="rounded-2xl border border-sky-900/12 bg-sky-50/85 p-5 text-center">
-                    <div className="text-xs font-semibold text-[#0369a1] uppercase">
-                      {sprintDrill.trickName}
-                    </div>
-                    <MathBlock
-                      expression={sprintDrill.promptLatex}
-                      display
-                      className="mt-2 text-2xl text-[#0b1f33]"
-                    />
-                  </div>
-
-                  <form onSubmit={handleSprintSubmit} className="flex flex-wrap gap-2.5">
-                    <Input
-                      aria-label="Sprint answer"
-                      value={sprintInput}
-                      onValueChange={setSprintInput}
-                      placeholder="Type answer and press Enter..."
-                      autoComplete="off"
-                      autoFocus
-                      className="min-h-12 flex-1 min-w-44 rounded-xl border border-sky-900/20 bg-white px-4 py-2 text-base font-semibold text-[#0b1f33] focus:border-[#0284c7] focus:outline-none"
-                    />
-                    <Button
-                      type="submit"
-                      className="aero-btn-primary min-h-12 rounded-xl px-6 py-2 text-sm font-semibold cursor-pointer"
-                    >
-                      Submit
-                    </Button>
-                  </form>
-
-                  {sprintStats.lastBreakdown && (
-                    <div
-                      className={`rounded-xl border p-3.5 text-xs ${
-                        sprintStats.lastBreakdown.ok
-                          ? 'border-emerald-600/30 bg-emerald-50 text-emerald-950'
-                          : 'border-amber-500/35 bg-amber-50 text-amber-950'
-                      }`}
-                    >
-                      <div className="font-bold">
-                        {sprintStats.lastBreakdown.ok
-                          ? `Correct (${sprintStats.lastBreakdown.answer})`
-                          : `Previous target: ${sprintStats.lastBreakdown.answer}`}
-                      </div>
-                      <div className="mt-1">{sprintStats.lastBreakdown.steps.join(' -> ')}</div>
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {sprintFinished && (
-                <div className="mt-6 space-y-4 text-center">
-                  <div className="text-2xl font-bold text-[#0b1f33]">
-                    Sprint Complete: {sprintStats.correct} Correct!
-                  </div>
-                  <p className="text-sm text-[#2d4a66]">
-                    Accuracy:{' '}
-                    <strong>
-                      {sprintStats.attempts > 0
-                        ? `${Math.round((sprintStats.correct / sprintStats.attempts) * 100)}%`
-                        : '0%'}
-                    </strong>{' '}
-                    · Best Streak: <strong>{sprintStats.bestStreak}</strong>
-                  </p>
-                  <Button
-                    onClick={startSprint}
-                    className="aero-btn-primary inline-flex min-h-11 items-center gap-2 rounded-xl px-6 py-2.5 text-sm font-semibold cursor-pointer"
-                  >
-                    <RefreshCw className="h-4 w-4" aria-hidden="true" />
-                    Run Again
-                  </Button>
-                </div>
-              )}
+              <div className="flex flex-wrap items-center gap-5 text-xs font-semibold tabular-nums aero-muted">
+                <span>
+                  Time <strong className="aero-ink">{secondsLeft}s</strong>
+                </span>
+                <span>
+                  Score{' '}
+                  <strong className="aero-emerald">
+                    {sprintStats.correct}/{sprintStats.attempts}
+                  </strong>
+                </span>
+                <span>
+                  Best streak <strong className="aero-ink">{sprintStats.bestStreak}</strong>
+                </span>
+              </div>
             </div>
-          </TabsPanel>
 
-          <TabsPanel value="mnemonics" className="mt-5">
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-              {MNEMONIC_CARDS.map((card) => (
-                <article
-                  key={card.id}
-                  className="flex min-w-0 flex-col rounded-2xl border border-sky-900/12 bg-white/92 p-4 shadow-sm"
+            {!sprintRunning && !sprintFinished && (
+              <div className="py-8 text-center">
+                <Button
+                  onClick={startSprint}
+                  className="aero-btn-primary inline-flex min-h-11 items-center gap-2 rounded-xl px-6 py-2.5 text-sm font-semibold cursor-pointer"
                 >
-                  <span className="w-fit rounded-full bg-sky-100 px-2.5 py-0.5 text-[11px] font-semibold text-[#0369a1]">
-                    {card.branch}
-                  </span>
-                  <h3 className="mt-2 text-base font-bold text-[#0b1f33]">{card.title}</h3>
-                  <div className="mt-2 rounded-xl bg-teal-50/90 px-3 py-2 text-xs font-bold text-[#0f766e]">
-                    {card.hook}
+                  <Play className="h-4 w-4" aria-hidden="true" />
+                  Start 60s sprint
+                </Button>
+              </div>
+            )}
+
+            {sprintRunning && (
+              <div className="space-y-4">
+                <div className="aero-tinted rounded-2xl border p-5 text-center aero-ink">
+                  <div className="text-xs font-semibold aero-accent">{sprintDrill.trickName}</div>
+                  <MathBlock
+                    expression={sprintDrill.promptLatex}
+                    display
+                    className="mt-2 text-2xl"
+                  />
+                </div>
+
+                <form onSubmit={handleSprintSubmit} className="flex flex-wrap gap-2.5">
+                  <Input
+                    ref={sprintInputRef}
+                    aria-label="Sprint answer"
+                    value={sprintInput}
+                    onValueChange={setSprintInput}
+                    placeholder="Enter answer…"
+                    autoComplete="off"
+                    spellCheck={false}
+                    className="aero-input min-h-12 min-w-44 flex-1 rounded-xl px-4 py-2 text-base font-semibold"
+                  />
+                  <Button
+                    type="submit"
+                    className="aero-btn-primary min-h-12 rounded-xl px-6 py-2 text-sm font-semibold cursor-pointer"
+                  >
+                    Submit answer
+                  </Button>
+                </form>
+
+                {sprintStats.lastBreakdown && (
+                  <div
+                    role="status"
+                    aria-live="polite"
+                    className={`rounded-xl border p-3.5 text-xs ${
+                      sprintStats.lastBreakdown.ok
+                        ? 'aero-callout-emerald'
+                        : 'aero-callout-amber'
+                    }`}
+                  >
+                    <div className="font-bold">
+                      {sprintStats.lastBreakdown.ok
+                        ? `Correct (${sprintStats.lastBreakdown.answer})`
+                        : `Previous expected: ${sprintStats.lastBreakdown.answer}`}
+                    </div>
+                    <div className="mt-1">{sprintStats.lastBreakdown.steps.join(' -> ')}</div>
                   </div>
-                  <div className="mt-3 overflow-x-auto rounded-xl border border-sky-900/10 bg-sky-50/75 px-3 py-2 text-center">
-                    <MathBlock expression={card.formula} className="text-sm text-[#0b1f33]" />
-                  </div>
-                  <p className="mt-3 text-xs leading-relaxed text-[#2d4a66]">{card.meaning}</p>
-                </article>
-              ))}
-            </div>
-          </TabsPanel>
-        </Tabs>
-      </section>
-    </div>
+                )}
+              </div>
+            )}
+
+            {sprintFinished && (
+              <div className="space-y-4 py-4 text-center">
+                <div className="text-2xl font-bold aero-ink tabular-nums">
+                  Sprint complete: {sprintStats.correct} correct
+                </div>
+                <p className="text-sm aero-muted tabular-nums">
+                  Accuracy:{' '}
+                  <strong className="aero-ink">
+                    {sprintStats.attempts > 0
+                      ? `${Math.round((sprintStats.correct / sprintStats.attempts) * 100)}%`
+                      : '0%'}
+                  </strong>
+                  , Best streak: <strong className="aero-ink">{sprintStats.bestStreak}</strong>
+                </p>
+                <Button
+                  onClick={startSprint}
+                  className="aero-btn-primary inline-flex min-h-11 items-center gap-2 rounded-xl px-6 py-2.5 text-sm font-semibold cursor-pointer"
+                >
+                  <RefreshCw className="h-4 w-4" aria-hidden="true" />
+                  Start again
+                </Button>
+              </div>
+            )}
+          </div>
+        </TabsPanel>
+
+        <TabsPanel value="mnemonics" className="mt-5">
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {MNEMONIC_CARDS.map((card) => (
+              <article
+                key={card.id}
+                className="aero-surface flex min-w-0 flex-col gap-2.5 rounded-2xl border p-4"
+              >
+                <span className="text-xs font-medium aero-muted">{card.branch}</span>
+                <h3 className="text-base font-bold aero-ink">{card.title}</h3>
+                <p className="text-xs font-semibold aero-emerald">{card.hook}</p>
+                <div className="aero-subtle overflow-x-auto rounded-xl border px-3 py-2 text-center aero-ink">
+                  <MathBlock expression={card.formula} className="text-sm" />
+                </div>
+                <p className="text-xs leading-relaxed aero-muted">{card.meaning}</p>
+              </article>
+            ))}
+          </div>
+        </TabsPanel>
+      </Tabs>
+    </section>
   );
 }

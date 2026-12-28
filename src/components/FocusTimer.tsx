@@ -9,17 +9,17 @@ interface FocusTimerProps {
 }
 
 const PRESETS = [
-  { label: '15m Sprint', minutes: 15 },
-  { label: '25m Focus', minutes: 25 },
-  { label: '50m Deep Work', minutes: 50 },
-  { label: '5m Break', minutes: 5 },
+  { label: '15m', minutes: 15 },
+  { label: '25m', minutes: 25 },
+  { label: '50m', minutes: 50 },
+  { label: '5m break', minutes: 5 },
 ];
 
 const DAILY_GOALS = [
-  { id: 'g-lesson', label: 'Study 1 conceptual derivation and its mental shortcut' },
-  { id: 'g-solver', label: 'Solve 5 fresh problems in Practice & Step Solver' },
-  { id: 'g-sprint', label: 'Run one 60-second Mental Math Fluency Sprint' },
-  { id: 'g-cards', label: 'Clear 10 Active Recall Flashcards' },
+  { id: 'g-lesson', label: 'Read one lesson and mental trick' },
+  { id: 'g-solver', label: 'Solve five practice problems' },
+  { id: 'g-sprint', label: 'Complete one 60-second sprint' },
+  { id: 'g-cards', label: 'Review ten flashcards' },
 ];
 
 export function FocusTimer({
@@ -58,17 +58,15 @@ export function FocusTimer({
 
   return (
     <div className="grid gap-6 lg:grid-cols-2">
-      <div className="space-y-5 rounded-2xl border border-sky-900/12 bg-white/92 p-6 text-center">
-        <div className="text-xs font-semibold tracking-wide text-[#0369a1] uppercase">
-          Focus Timer
-        </div>
+      <section className="space-y-5 text-center">
+        <h3 className="text-sm font-semibold aero-ink">Focus timer</h3>
 
         <div className="flex flex-wrap justify-center gap-1.5">
           {PRESETS.map((p) => (
             <Button
               key={p.label}
               onClick={() => selectPreset(p.minutes)}
-              className={`min-h-9 rounded-xl px-3 py-1.5 text-xs font-semibold cursor-pointer ${
+              className={`min-h-11 rounded-xl px-4 py-2 text-xs font-semibold tabular-nums cursor-pointer ${
                 selectedMinutes === p.minutes ? 'aero-btn-primary' : 'aero-btn-glass'
               }`}
             >
@@ -77,13 +75,17 @@ export function FocusTimer({
           ))}
         </div>
 
-        <div className="rounded-3xl border border-sky-900/12 bg-gradient-to-br from-sky-50 via-white to-teal-50 py-8">
-          <div className="font-mono text-5xl font-bold tracking-tight text-[#0b1f33] sm:text-6xl">
+        <div className="aero-tinted rounded-2xl border py-8">
+          <div className="font-mono text-5xl font-bold tracking-tight aero-ink tabular-nums sm:text-6xl">
             {mm}:{ss}
           </div>
-          <div className="mt-2 text-xs font-semibold text-[#2d4a66]">
-            Completed sessions: <strong className="text-[#0f766e]">{sessionsCompleted}</strong> ·
-            Total study time: <strong className="text-[#0369a1]">{totalMinutes} min</strong>
+          <div className="mt-2 flex flex-wrap items-center justify-center gap-4 text-xs font-semibold aero-muted tabular-nums">
+            <span>
+              Sessions <strong className="aero-emerald">{sessionsCompleted}</strong>
+            </span>
+            <span>
+              Total <strong className="aero-accent">{totalMinutes} min</strong>
+            </span>
           </div>
         </div>
 
@@ -95,12 +97,12 @@ export function FocusTimer({
             {running ? (
               <>
                 <Pause className="h-4 w-4" aria-hidden="true" />
-                Pause
+                Pause timer
               </>
             ) : (
               <>
                 <Play className="h-4 w-4" aria-hidden="true" />
-                {secondsLeft === selectedMinutes * 60 ? 'Start Session' : 'Resume'}
+                {secondsLeft === selectedMinutes * 60 ? 'Start timer' : 'Resume timer'}
               </>
             )}
           </Button>
@@ -112,33 +114,27 @@ export function FocusTimer({
             className="aero-btn-glass inline-flex min-h-11 items-center gap-1.5 rounded-xl px-4 py-2.5 text-sm font-semibold cursor-pointer"
           >
             <RotateCcw className="h-4 w-4" aria-hidden="true" />
-            Reset
+            Reset timer
           </Button>
         </div>
-      </div>
+      </section>
 
-      <div className="space-y-4 rounded-2xl border border-sky-900/12 bg-white/92 p-6">
+      <section className="space-y-4 border-t aero-divider pt-5 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-6">
         <div className="flex items-center justify-between">
-          <div>
-            <div className="text-xs font-semibold tracking-wide text-[#0f766e] uppercase">
-              Daily Mastery Checklist
-            </div>
-            <h3 className="mt-0.5 text-lg font-bold text-[#0b1f33]">
-              Consistent Math Study Routine
-            </h3>
-          </div>
-          <span className="rounded-full bg-teal-50 px-3 py-1 text-xs font-bold text-[#0f766e]">
-            {checkedGoals.length} / {DAILY_GOALS.length}
+          <h3 className="text-sm font-semibold aero-ink">Daily checklist</h3>
+          <span className="text-xs font-semibold aero-emerald tabular-nums">
+            {checkedGoals.length}/{DAILY_GOALS.length}
           </span>
         </div>
 
-        <div className="space-y-2.5">
+        <div className="space-y-2">
           {DAILY_GOALS.map((goal) => {
             const done = checkedGoals.includes(goal.id);
             return (
               <button
                 key={goal.id}
                 type="button"
+                aria-pressed={done}
                 onClick={() =>
                   setCheckedGoals((prev) =>
                     prev.includes(goal.id)
@@ -146,14 +142,12 @@ export function FocusTimer({
                       : [...prev, goal.id],
                   )
                 }
-                className={`flex w-full items-center gap-3 rounded-xl border p-3.5 text-left text-sm font-medium transition-colors cursor-pointer ${
-                  done
-                    ? 'border-teal-600/40 bg-teal-50/85 text-[#0f766e]'
-                    : 'border-sky-900/12 bg-white text-[#0b1f33] hover:bg-sky-50/60'
+                className={`flex min-h-11 w-full items-center gap-3 rounded-xl border p-3.5 text-left text-sm font-medium cursor-pointer ${
+                  done ? 'aero-callout-emerald aero-emerald' : 'aero-surface aero-ink aero-row-btn'
                 }`}
               >
                 <CheckCircle2
-                  className={`h-5 w-5 shrink-0 ${done ? 'text-[#0f766e]' : 'text-slate-300'}`}
+                  className={`h-5 w-5 shrink-0 ${done ? 'aero-emerald' : 'opacity-40'}`}
                   aria-hidden="true"
                 />
                 <span className={done ? 'line-through' : ''}>{goal.label}</span>
@@ -161,7 +155,7 @@ export function FocusTimer({
             );
           })}
         </div>
-      </div>
+      </section>
     </div>
   );
 }
