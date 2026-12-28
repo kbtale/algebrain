@@ -9,7 +9,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@ui-sdk/react/dialog';
-import { ArrowRight, CheckCircle2, RotateCcw, X } from 'lucide-react';
+import { CheckCircle2, ChevronRight, RotateCcw, X } from 'lucide-react';
 import type { BranchItem } from '../data/branches';
 import { PLACEMENT_QUESTIONS, evaluatePlacement } from '../lib/placement';
 import { MathBlock } from './MathBlock';
@@ -59,23 +59,21 @@ export function PlacementDialog({ branches, onOpenBranch }: PlacementDialogProps
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger className="aero-btn-primary inline-flex min-h-9 items-center rounded-xl px-3.5 py-1.5 text-xs font-semibold cursor-pointer">
-        Placement Check
+      <DialogTrigger className="aero-btn-primary inline-flex min-h-11 items-center rounded-xl px-4 py-2 text-sm font-semibold cursor-pointer">
+        Placement check
       </DialogTrigger>
       <DialogBackdrop />
-      <DialogContent className="aero-pane overflow-y-auto rounded-2xl p-6 text-[#0b1f33]">
+      <DialogContent className="aero-pane overflow-y-auto rounded-2xl p-6 aero-ink">
         <div className="flex items-start justify-between gap-4">
           <div>
-            <DialogTitle className="text-lg font-bold text-[#0b1f33]">
-              Placement Check
-            </DialogTitle>
-            <DialogDescription className="mt-1 text-sm text-[#2d4a66]">
-              Answer 6 quick questions to find your ideal entry branch across Algebrain.
+            <DialogTitle className="text-lg font-bold aero-ink">Placement check</DialogTitle>
+            <DialogDescription className="mt-1 text-sm aero-muted">
+              6 questions to match your starting branch.
             </DialogDescription>
           </div>
           <DialogClose
             aria-label="Close placement check"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#2d4a66] hover:bg-sky-900/8 cursor-pointer"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl aero-muted aero-row-btn cursor-pointer"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </DialogClose>
@@ -83,24 +81,24 @@ export function PlacementDialog({ branches, onOpenBranch }: PlacementDialogProps
 
         {!finished ? (
           <div className="mt-5 space-y-4">
-            <div className="flex items-center justify-between text-xs font-semibold text-[#0369a1]">
-              <span>
+            <div className="flex items-center justify-between text-xs font-semibold tabular-nums">
+              <span className="aero-accent">
                 Question {stepIndex + 1} of {PLACEMENT_QUESTIONS.length}
               </span>
-              <span className="rounded-full bg-sky-100 px-2.5 py-0.5">{currentQuestion.topic}</span>
+              <span className="aero-muted">{currentQuestion.topic}</span>
             </div>
 
-            <div className="h-2 w-full overflow-hidden rounded-full bg-sky-900/10">
+            <div className="aero-track h-1.5 w-full overflow-hidden rounded-full">
               <div
-                className="h-full rounded-full bg-[#0284c7] transition-[width] duration-200"
+                className="h-full rounded-full bg-[#0369a1]"
                 style={{ width: `${((stepIndex + 1) / PLACEMENT_QUESTIONS.length) * 100}%` }}
               />
             </div>
 
-            <div className="rounded-xl border border-sky-900/12 bg-white/90 p-4">
-              <p className="text-sm font-semibold text-[#0b1f33]">{currentQuestion.prompt}</p>
+            <div className="aero-surface rounded-xl border p-4">
+              <p className="text-sm font-semibold aero-ink">{currentQuestion.prompt}</p>
               {currentQuestion.formula && (
-                <div className="mt-3 overflow-x-auto rounded-lg bg-sky-50/80 px-3 py-2 text-center">
+                <div className="aero-tinted mt-3 overflow-x-auto rounded-lg border px-3 py-2 text-center aero-ink">
                   <MathBlock expression={currentQuestion.formula} display className="text-base" />
                 </div>
               )}
@@ -111,7 +109,7 @@ export function PlacementDialog({ branches, onOpenBranch }: PlacementDialogProps
                 <Button
                   key={option.id}
                   onClick={() => handleSelectOption(option.id)}
-                  className="aero-btn-glass flex min-h-12 items-center justify-center rounded-xl px-4 py-2.5 text-sm font-semibold text-[#0b1f33] cursor-pointer"
+                  className="aero-btn-glass flex min-h-12 items-center justify-center rounded-xl px-4 py-2.5 text-sm font-semibold cursor-pointer"
                 >
                   {option.formula ? (
                     <MathBlock expression={option.formula} className="text-sm" />
@@ -126,65 +124,59 @@ export function PlacementDialog({ branches, onOpenBranch }: PlacementDialogProps
               <Button
                 disabled={stepIndex === 0}
                 onClick={() => setStepIndex((i) => Math.max(0, i - 1))}
-                className="aero-btn-glass rounded-lg px-3 py-1.5 text-xs font-semibold disabled:opacity-45 cursor-pointer"
+                className="aero-btn-glass min-h-11 rounded-xl px-3.5 py-2 text-xs font-semibold disabled:opacity-45 cursor-pointer"
               >
                 Previous
               </Button>
               <Button
                 onClick={() => setFinished(true)}
-                className="text-xs font-semibold text-[#0369a1] hover:underline cursor-pointer"
+                className="min-h-11 rounded-lg px-2 text-xs font-semibold aero-accent hover:underline cursor-pointer"
               >
-                Skip to recommendation
+                Skip to result
               </Button>
             </div>
           </div>
         ) : (
           result && (
             <div className="mt-5 space-y-5">
-              <div className="rounded-2xl border border-teal-800/20 bg-teal-50/85 p-5">
-                <div className="flex items-center gap-2 text-xs font-semibold tracking-wide text-[#0f766e] uppercase">
-                  <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-                  Score: {result.score} / {result.total}
+              <div className="aero-callout-emerald rounded-2xl border p-4">
+                <div className="flex items-center gap-2 text-sm font-semibold aero-emerald tabular-nums">
+                  <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  Score: {result.score}/{result.total}
                 </div>
-                <p className="mt-2 text-sm leading-relaxed text-[#0b1f33]">{result.summary}</p>
+                <p className="mt-2 text-sm leading-relaxed aero-ink">{result.summary}</p>
               </div>
 
               {recommendedBranch && (
-                <div className="rounded-2xl border border-sky-900/15 bg-white/90 p-5">
-                  <div className="text-xs font-semibold tracking-wide text-[#0369a1] uppercase">
-                    Recommended Starting Branch
-                  </div>
-                  <div className="mt-1.5 flex flex-wrap items-center justify-between gap-3">
-                    <div>
-                      <div className="text-base font-bold text-[#0b1f33]">
+                <div className="space-y-2">
+                  <div className="text-xs font-semibold aero-muted">Recommended branch</div>
+                  <button
+                    type="button"
+                    onClick={() => launchBranch(recommendedBranch)}
+                    className="aero-surface aero-row-btn flex min-h-11 w-full items-center justify-between gap-3 rounded-2xl border p-4 text-left cursor-pointer"
+                  >
+                    <span className="min-w-0">
+                      <span className="block text-base font-bold aero-ink">
                         {recommendedBranch.name}
-                      </div>
-                      <p className="mt-0.5 text-xs text-[#2d4a66]">
+                      </span>
+                      <span className="mt-0.5 block text-xs aero-muted">
                         {recommendedBranch.description}
-                      </p>
-                    </div>
-                    <Button
-                      onClick={() => launchBranch(recommendedBranch)}
-                      className="aero-btn-primary inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-sm font-semibold cursor-pointer"
-                    >
-                      Open Branch
-                      <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                    </Button>
-                  </div>
+                      </span>
+                    </span>
+                    <ChevronRight className="h-4 w-4 shrink-0 aero-muted" aria-hidden="true" />
+                  </button>
                 </div>
               )}
 
               {alternateBranches.length > 0 && (
                 <div className="space-y-2">
-                  <div className="text-xs font-semibold tracking-wide text-[#2d4a66] uppercase">
-                    Also a Strong Fit
-                  </div>
+                  <div className="text-xs font-semibold aero-muted">Also a fit</div>
                   <div className="flex flex-wrap gap-2">
                     {alternateBranches.map((alt) => (
                       <Button
                         key={alt.slug}
                         onClick={() => launchBranch(alt)}
-                        className="aero-btn-glass rounded-xl px-3.5 py-2 text-xs font-semibold cursor-pointer"
+                        className="aero-btn-glass min-h-11 rounded-xl px-3.5 py-2 text-xs font-semibold cursor-pointer"
                       >
                         {alt.name}
                       </Button>
@@ -193,15 +185,15 @@ export function PlacementDialog({ branches, onOpenBranch }: PlacementDialogProps
                 </div>
               )}
 
-              <div className="flex items-center justify-between border-t border-sky-900/10 pt-4">
+              <div className="flex items-center justify-between border-t aero-divider pt-4">
                 <Button
                   onClick={resetQuiz}
-                  className="aero-btn-glass inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold cursor-pointer"
+                  className="aero-btn-glass inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold cursor-pointer"
                 >
                   <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                  Retake Check
+                  Retake check
                 </Button>
-                <DialogClose className="aero-btn-glass rounded-xl px-4 py-2 text-sm font-semibold cursor-pointer">
+                <DialogClose className="aero-btn-primary min-h-11 rounded-xl px-4 py-2 text-sm font-semibold cursor-pointer">
                   Close
                 </DialogClose>
               </div>

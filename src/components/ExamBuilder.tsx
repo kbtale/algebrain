@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Button } from '@ui-sdk/react/button';
 import { Input } from '@ui-sdk/react/input';
-import { ArrowLeft, ArrowRight, CheckCircle2, XCircle } from 'lucide-react';
+import { ArrowLeft, ArrowRight, CheckCircle2, ChevronRight, XCircle } from 'lucide-react';
 import { PATHWAYS, type BranchItem, type PathwayId } from '../data/branches';
 import { buildExam, gradeExam, type BuiltExam, type ExamReport } from '../lib/examEngine';
+import { pluralize } from '../lib/format';
 import { MathBlock } from './MathBlock';
 
 interface ExamBuilderProps {
@@ -109,14 +110,12 @@ export function ExamBuilder({
 
   if (report && activeExam) {
     return (
-      <div className="space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-sky-900/12 bg-white/95 p-5">
+      <div className="space-y-6">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b aero-divider pb-4">
           <div>
-            <div className="text-xs font-semibold tracking-wide text-[#0369a1] uppercase">
-              Mock Exam Report
-            </div>
-            <h3 className="text-2xl font-bold text-[#0b1f33]">
-              {report.correctCount} / {report.total} Correct ({report.scorePercent}%)
+            <p className="text-xs font-medium aero-muted">Mock exam report</p>
+            <h3 className="text-2xl font-bold aero-ink tabular-nums">
+              {report.correctCount}/{report.total} correct ({report.scorePercent}%)
             </h3>
           </div>
 
@@ -127,98 +126,103 @@ export function ExamBuilder({
                   onQueueReviewBranches(report.missedBranchSlugs);
                   setQueuedNotice(true);
                 }}
-                className="aero-btn-primary inline-flex min-h-10 items-center rounded-xl px-4 py-2 text-xs font-semibold cursor-pointer"
+                className="aero-btn-primary inline-flex min-h-11 items-center rounded-xl px-4 py-2 text-xs font-semibold cursor-pointer"
               >
                 {queuedNotice
-                  ? 'Added to Spaced Review Queue'
-                  : `Queue ${report.missedBranchSlugs.length} Weak ${report.missedBranchSlugs.length === 1 ? 'Branch' : 'Branches'} for Review`}
+                  ? 'Queued for review'
+                  : `Queue ${pluralize(report.missedBranchSlugs.length, 'weak branch', 'weak branches')}`}
               </Button>
             )}
             <Button
               onClick={handleReset}
-              className="aero-btn-glass inline-flex min-h-10 items-center rounded-xl px-4 py-2 text-xs font-semibold cursor-pointer"
+              className="aero-btn-glass inline-flex min-h-11 items-center rounded-xl px-4 py-2 text-xs font-semibold cursor-pointer"
             >
-              New Exam
+              New exam
             </Button>
           </div>
         </div>
 
-        <div className="rounded-2xl border border-sky-900/12 bg-white/92 p-5 space-y-3">
-          <div className="text-xs font-semibold tracking-wide text-[#0369a1] uppercase">
-            Per-Branch Breakdown (Weakest First)
-          </div>
+        <section className="space-y-3">
+          <h4 className="text-sm font-semibold aero-ink">Per-branch breakdown</h4>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {report.byBranch.map((entry) => {
               const branchObj = branches.find((b) => b.slug === entry.branchSlug);
               const needsWork = entry.percent < 100;
+              if (branchObj && needsWork) {
+                return (
+                  <button
+                    key={entry.branchSlug}
+                    type="button"
+                    onClick={() => onOpenBranch(branchObj)}
+                    className="aero-callout-amber aero-row-btn flex min-h-11 w-full flex-col gap-2 rounded-xl border p-3.5 text-left cursor-pointer"
+                  >
+                    <div className="flex w-full items-center justify-between gap-2">
+                      <span className="truncate text-xs font-bold aero-ink">{entry.branchName}</span>
+                      <span className="inline-flex shrink-0 items-center gap-1 text-xs font-bold aero-amber-text tabular-nums">
+                        {entry.correct}/{entry.total} ({entry.percent}%)
+                        <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+                      </span>
+                    </div>
+                    <div className="aero-track h-1.5 w-full overflow-hidden rounded-full">
+                      <div
+                        className="h-full rounded-full bg-amber-600"
+                        style={{ width: `${entry.percent}%` }}
+                      />
+                    </div>
+                  </button>
+                );
+              }
               return (
                 <div
                   key={entry.branchSlug}
-                  className={`rounded-xl border p-3.5 space-y-2 ${
-                    needsWork
-                      ? 'border-amber-500/35 bg-amber-50/70'
-                      : 'border-emerald-600/30 bg-emerald-50/60'
-                  }`}
+                  className="aero-callout-emerald space-y-2 rounded-xl border p-3.5"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-bold text-[#0b1f33]">{entry.branchName}</span>
-                    <span className="text-xs font-bold text-[#0369a1]">
+                    <span className="truncate text-xs font-bold aero-ink">{entry.branchName}</span>
+                    <span className="shrink-0 text-xs font-bold aero-emerald tabular-nums">
                       {entry.correct}/{entry.total} ({entry.percent}%)
                     </span>
                   </div>
-                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-sky-900/10">
+                  <div className="aero-track h-1.5 w-full overflow-hidden rounded-full">
                     <div
-                      className={`h-full rounded-full ${needsWork ? 'bg-amber-600' : 'bg-emerald-600'}`}
+                      className="h-full rounded-full bg-emerald-600"
                       style={{ width: `${entry.percent}%` }}
                     />
                   </div>
-                  {branchObj && needsWork && (
-                    <Button
-                      onClick={() => onOpenBranch(branchObj)}
-                      className="text-xs font-semibold text-[#0369a1] hover:underline cursor-pointer"
-                    >
-                      Open {entry.branchName} Lesson
-                    </Button>
-                  )}
                 </div>
               );
             })}
           </div>
-        </div>
+        </section>
 
-        <div className="space-y-3">
-          <div className="text-xs font-semibold tracking-wide text-[#0369a1] uppercase">
-            Question Review & Worked Steps
-          </div>
+        <section className="space-y-3 border-t aero-divider pt-5">
+          <h4 className="text-sm font-semibold aero-ink">Question review</h4>
           {report.questions.map((q, index) => (
             <div
               key={q.id}
-              className={`rounded-2xl border p-4 space-y-2.5 ${
-                q.isCorrect
-                  ? 'border-emerald-600/25 bg-emerald-50/50'
-                  : 'border-rose-500/30 bg-rose-50/50'
+              className={`space-y-2.5 rounded-2xl border p-4 ${
+                q.isCorrect ? 'aero-callout-emerald' : 'aero-callout-rose'
               }`}
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2 text-xs font-bold text-[#0b1f33]">
+                <div className="flex items-center gap-2 text-xs font-bold aero-ink">
                   {q.isCorrect ? (
-                    <CheckCircle2 className="h-4 w-4 text-emerald-600" aria-hidden="true" />
+                    <CheckCircle2 className="h-4 w-4 shrink-0 aero-emerald" aria-hidden="true" />
                   ) : (
-                    <XCircle className="h-4 w-4 text-rose-600" aria-hidden="true" />
+                    <XCircle className="h-4 w-4 shrink-0 aero-rose-text" aria-hidden="true" />
                   )}
-                  Q{index + 1} · {q.branchName}: {q.topic}
+                  Q{index + 1} {q.branchName}: {q.topic}
                 </div>
-                <div className="text-xs font-semibold text-[#2d4a66]">
-                  Your answer:{' '}
-                  <strong className="text-[#0b1f33]">{q.userAnswer || '(blank)'}</strong> · Expected:{' '}
-                  <strong className="text-[#0f766e]">{q.displayAnswer}</strong>
+                <div className="text-xs aero-muted">
+                  Yours: <strong className="aero-ink">{q.userAnswer || 'Blank'}</strong>, Expected:{' '}
+                  <strong className="aero-emerald">{q.displayAnswer}</strong>
                 </div>
               </div>
-              <p className="text-xs font-medium text-[#2d4a66]">{q.prompt}</p>
-              <div className="overflow-x-auto rounded-lg bg-white/90 px-3 py-2 text-center">
-                <MathBlock expression={q.formula} className="text-sm text-[#0b1f33]" />
+              <p className="text-xs font-medium aero-muted">{q.prompt}</p>
+              <div className="aero-surface overflow-x-auto rounded-lg border px-3 py-2 text-center aero-ink">
+                <MathBlock expression={q.formula} className="text-sm" />
               </div>
-              <ol className="space-y-1 text-xs text-[#0b1f33]">
+              <ol className="space-y-1 text-xs aero-ink">
                 {q.steps.map((step, sIdx) => (
                   <li key={step}>
                     <strong>{sIdx + 1}.</strong> {step}
@@ -227,7 +231,7 @@ export function ExamBuilder({
               </ol>
             </div>
           ))}
-        </div>
+        </section>
       </div>
     );
   }
@@ -239,43 +243,39 @@ export function ExamBuilder({
 
     return (
       <div className="space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-sky-900/12 bg-white/92 p-4">
-          <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
-            <span className="rounded-full bg-sky-100 px-3 py-1 text-[#0369a1]">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b aero-divider pb-4">
+          <div className="flex flex-wrap items-center gap-3 text-xs font-semibold tabular-nums">
+            <span className="aero-ink">
               Question {currentIdx + 1} of {activeExam.questions.length}
             </span>
-            <span className="rounded-full bg-teal-50 px-3 py-1 text-[#0f766e]">
-              {currentQ.branchName}
-            </span>
-            <span className="text-[#2d4a66]">
-              Answered: {answeredCount}/{activeExam.questions.length}
+            <span className="aero-accent">{currentQ.branchName}</span>
+            <span className="aero-muted">
+              Answered {answeredCount}/{activeExam.questions.length}
             </span>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {timerSeconds > 0 && (
               <span
                 aria-label="Exam time remaining"
-                className="rounded-full border border-sky-900/15 bg-sky-50 px-3 py-1 font-mono text-xs font-bold text-[#0b1f33]"
+                className="aero-tinted rounded-lg border px-3 py-2 font-mono text-xs font-bold aero-ink tabular-nums"
               >
                 {formatClock(remainingSeconds)}
               </span>
             )}
             <Button
               onClick={() => toggleFlag(currentQ.id)}
-              className={`inline-flex min-h-9 items-center rounded-xl px-3 py-1.5 text-xs font-semibold cursor-pointer ${
-                isFlagged
-                  ? 'border border-amber-500/50 bg-amber-100 text-amber-950'
-                  : 'aero-btn-glass'
+              className={`min-h-11 rounded-xl px-3.5 py-2 text-xs font-semibold cursor-pointer ${
+                isFlagged ? 'aero-callout-amber border aero-amber-text' : 'aero-btn-glass'
               }`}
             >
               {isFlagged ? 'Flagged' : 'Flag'}
             </Button>
             <Button
               onClick={handleSubmitExam}
-              className="aero-btn-primary inline-flex min-h-9 items-center rounded-xl px-4 py-1.5 text-xs font-semibold cursor-pointer"
+              className="aero-btn-primary min-h-11 rounded-xl px-4 py-2 text-xs font-semibold cursor-pointer"
             >
-              Submit Exam
+              Submit exam
             </Button>
           </div>
         </div>
@@ -290,14 +290,14 @@ export function ExamBuilder({
                 key={q.id}
                 type="button"
                 onClick={() => setCurrentIdx(idx)}
-                className={`h-8 min-w-8 rounded-lg px-2 text-xs font-bold cursor-pointer transition-colors ${
+                className={`h-11 min-w-11 rounded-xl px-2 text-xs font-bold tabular-nums cursor-pointer ${
                   active
-                    ? 'aero-btn-primary text-white'
+                    ? 'aero-btn-primary'
                     : flagged
-                      ? 'border border-amber-500/50 bg-amber-100 text-amber-950'
+                      ? 'aero-callout-amber border aero-amber-text'
                       : hasAnswer
-                        ? 'border border-teal-700/30 bg-teal-50 text-[#0f766e]'
-                        : 'border border-sky-900/15 bg-white text-[#2d4a66]'
+                        ? 'aero-callout-emerald border aero-emerald'
+                        : 'aero-btn-glass'
                 }`}
               >
                 {idx + 1}
@@ -306,22 +306,19 @@ export function ExamBuilder({
           })}
         </div>
 
-        <div className="rounded-2xl border border-sky-900/12 bg-white/95 p-5 space-y-4">
+        <div className="space-y-4">
           <div>
-            <div className="text-xs font-semibold text-[#0369a1] uppercase">{currentQ.topic}</div>
-            <p className="mt-1 text-base font-bold text-[#0b1f33]">{currentQ.prompt}</p>
+            <p className="text-xs font-medium aero-muted">{currentQ.topic}</p>
+            <p className="mt-1 text-base font-bold aero-ink">{currentQ.prompt}</p>
           </div>
 
-          <div className="overflow-x-auto rounded-xl bg-sky-50/80 px-4 py-4 text-center">
-            <MathBlock expression={currentQ.formula} display className="text-lg text-[#0b1f33]" />
+          <div className="aero-tinted overflow-x-auto rounded-xl border px-4 py-4 text-center aero-ink">
+            <MathBlock expression={currentQ.formula} display className="text-lg" />
           </div>
 
           <div className="space-y-1.5">
-            <label
-              htmlFor="exam-answer-input"
-              className="block text-xs font-semibold tracking-wide text-[#2d4a66] uppercase"
-            >
-              Your Answer (exact fractions, decimals, or equivalent expressions)
+            <label htmlFor="exam-answer-input" className="block text-sm font-semibold aero-ink">
+              Answer
             </label>
             <Input
               id="exam-answer-input"
@@ -334,7 +331,8 @@ export function ExamBuilder({
               }
               placeholder={currentQ.placeholder}
               autoComplete="off"
-              className="min-h-11 w-full rounded-xl border border-sky-900/20 bg-white px-4 py-2.5 text-sm font-medium text-[#0b1f33] placeholder:text-[#5c7894] focus:border-[#0284c7] focus:outline-none"
+              spellCheck={false}
+              className="aero-input min-h-11 w-full rounded-xl px-4 py-2 text-base font-medium sm:text-sm"
             />
           </div>
 
@@ -342,7 +340,7 @@ export function ExamBuilder({
             <Button
               disabled={currentIdx === 0}
               onClick={() => setCurrentIdx((i) => Math.max(0, i - 1))}
-              className="aero-btn-glass inline-flex min-h-10 items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold disabled:opacity-45 cursor-pointer"
+              className="aero-btn-glass inline-flex min-h-11 items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold disabled:opacity-45 cursor-pointer"
             >
               <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
               Previous
@@ -351,17 +349,17 @@ export function ExamBuilder({
             {currentIdx + 1 < activeExam.questions.length ? (
               <Button
                 onClick={() => setCurrentIdx((i) => Math.min(activeExam.questions.length - 1, i + 1))}
-                className="aero-btn-primary inline-flex min-h-10 items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold cursor-pointer"
+                className="aero-btn-primary inline-flex min-h-11 items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold cursor-pointer"
               >
-                Next Question
+                Next question
                 <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
               </Button>
             ) : (
               <Button
                 onClick={handleSubmitExam}
-                className="aero-btn-primary inline-flex min-h-10 items-center rounded-xl px-5 py-2 text-xs font-semibold cursor-pointer"
+                className="aero-btn-primary min-h-11 rounded-xl px-5 py-2 text-xs font-semibold cursor-pointer"
               >
-                Finish & Grade Exam
+                Grade exam
               </Button>
             )}
           </div>
@@ -371,116 +369,102 @@ export function ExamBuilder({
   }
 
   return (
-    <div className="space-y-5">
-      <div className="grid gap-5 lg:grid-cols-[1.35fr_1fr]">
-        <div className="rounded-2xl border border-sky-900/12 bg-white/92 p-5 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <div className="text-xs font-semibold tracking-wide text-[#0369a1] uppercase">
-                Step 1 · Select Branches ({selectedSlugs.length} selected)
-              </div>
-              <p className="mt-0.5 text-xs text-[#2d4a66]">
-                Pick a pathway preset or mix any combination of the 29 branches for a targeted exam.
-              </p>
-            </div>
+    <div className="grid gap-6 lg:grid-cols-[1.35fr_1fr]">
+      <section className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-sm font-semibold aero-ink tabular-nums">
+            Branches ({selectedSlugs.length} selected)
+          </h3>
+          <Button
+            onClick={() => setSelectedSlugs(branches.map((b) => b.slug))}
+            className="min-h-11 rounded-lg px-2 text-xs font-semibold aero-accent hover:underline cursor-pointer"
+          >
+            Select all 29
+          </Button>
+        </div>
+
+        <div className="flex flex-wrap gap-1.5">
+          {PATHWAYS.map((pathway) => (
             <Button
-              onClick={() => setSelectedSlugs(branches.map((b) => b.slug))}
-              className="text-xs font-semibold text-[#0369a1] hover:underline cursor-pointer"
+              key={pathway.id}
+              onClick={() => applyPathwayPreset(pathway.id)}
+              className="aero-btn-glass min-h-11 rounded-xl px-3 py-1.5 text-xs font-semibold cursor-pointer"
             >
-              Select All 29
+              {pathway.label}
             </Button>
-          </div>
+          ))}
+        </div>
 
-          <div className="flex flex-wrap gap-1.5">
-            {PATHWAYS.map((pathway) => (
-              <Button
-                key={pathway.id}
-                onClick={() => applyPathwayPreset(pathway.id)}
-                className="aero-btn-glass rounded-lg px-2.5 py-1 text-xs font-semibold cursor-pointer"
+        <div className="grid max-h-72 gap-1.5 overflow-y-auto pr-1 sm:grid-cols-2">
+          {branches.map((branch) => {
+            const checked = selectedSlugs.includes(branch.slug);
+            return (
+              <button
+                key={branch.slug}
+                type="button"
+                onClick={() => toggleBranchSlug(branch.slug)}
+                aria-pressed={checked}
+                className={`flex min-h-11 items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left text-xs font-semibold cursor-pointer ${
+                  checked ? 'aero-tinted border-sky-500/60 aero-ink' : 'aero-surface aero-muted'
+                }`}
               >
-                Preset: {pathway.label}
-              </Button>
-            ))}
-          </div>
+                <span className="truncate">{branch.name}</span>
+                {checked && (
+                  <CheckCircle2 className="h-4 w-4 shrink-0 aero-accent" aria-hidden="true" />
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </section>
 
-          <div className="grid max-h-64 gap-1.5 overflow-y-auto pr-1 sm:grid-cols-2">
-            {branches.map((branch) => {
-              const checked = selectedSlugs.includes(branch.slug);
-              return (
-                <button
-                  key={branch.slug}
-                  type="button"
-                  onClick={() => toggleBranchSlug(branch.slug)}
-                  aria-pressed={checked}
-                  className={`flex items-center justify-between rounded-xl border px-3 py-2 text-left text-xs font-semibold transition-colors cursor-pointer ${
-                    checked
-                      ? 'border-sky-600/45 bg-sky-100/80 text-[#0b1f33]'
-                      : 'border-sky-900/10 bg-white text-[#2d4a66] hover:bg-sky-50/50'
+      <section className="flex flex-col justify-between gap-5 border-t aero-divider pt-5 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-6">
+        <div className="space-y-4">
+          <h3 className="text-sm font-semibold aero-ink">Exam settings</h3>
+
+          <div className="space-y-2">
+            <div className="text-xs font-medium aero-muted">Questions</div>
+            <div className="flex flex-wrap gap-2">
+              {QUESTION_COUNTS.map((count) => (
+                <Button
+                  key={count}
+                  onClick={() => setQuestionCount(count)}
+                  className={`min-h-11 rounded-xl px-4 py-2 text-xs font-semibold tabular-nums cursor-pointer ${
+                    questionCount === count ? 'aero-btn-primary' : 'aero-btn-glass'
                   }`}
                 >
-                  <span className="truncate">{branch.name}</span>
-                  {checked && <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#0369a1]" />}
-                </button>
-              );
-            })}
+                  {count}
+                </Button>
+              ))}
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <div className="text-xs font-medium aero-muted">Time limit</div>
+            <div className="flex flex-wrap gap-2">
+              {TIMER_PRESETS.map((preset) => (
+                <Button
+                  key={preset.label}
+                  onClick={() => setTimerSeconds(preset.seconds)}
+                  className={`min-h-11 rounded-xl px-3.5 py-2 text-xs font-semibold cursor-pointer ${
+                    timerSeconds === preset.seconds ? 'aero-btn-primary' : 'aero-btn-glass'
+                  }`}
+                >
+                  {preset.label}
+                </Button>
+              ))}
+            </div>
           </div>
         </div>
 
-        <div className="flex flex-col justify-between rounded-2xl border border-sky-900/12 bg-white/92 p-5 space-y-5">
-          <div className="space-y-4">
-            <div className="text-xs font-semibold tracking-wide text-[#0369a1] uppercase">
-              Step 2 · Exam Settings
-            </div>
-
-            <div className="space-y-2">
-              <div className="text-xs font-bold text-[#0b1f33]">Number of Questions</div>
-              <div className="flex flex-wrap gap-2">
-                {QUESTION_COUNTS.map((count) => (
-                  <Button
-                    key={count}
-                    onClick={() => setQuestionCount(count)}
-                    className={`min-h-9 rounded-xl px-4 py-1.5 text-xs font-semibold cursor-pointer ${
-                      questionCount === count ? 'aero-btn-primary' : 'aero-btn-glass'
-                    }`}
-                  >
-                    {count} Questions
-                  </Button>
-                ))}
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <div className="text-xs font-bold text-[#0b1f33]">Time Limit</div>
-              <div className="flex flex-wrap gap-2">
-                {TIMER_PRESETS.map((preset) => (
-                  <Button
-                    key={preset.label}
-                    onClick={() => setTimerSeconds(preset.seconds)}
-                    className={`min-h-9 rounded-xl px-3.5 py-1.5 text-xs font-semibold cursor-pointer ${
-                      timerSeconds === preset.seconds ? 'aero-btn-primary' : 'aero-btn-glass'
-                    }`}
-                  >
-                    {preset.label}
-                  </Button>
-                ))}
-              </div>
-            </div>
-          </div>
-
-          <div className="space-y-2 border-t border-sky-900/10 pt-4">
-            <Button
-              disabled={selectedSlugs.length === 0}
-              onClick={handleStartExam}
-              className="aero-btn-primary flex min-h-11 w-full items-center justify-center rounded-xl px-5 py-2.5 text-sm font-semibold disabled:opacity-45 cursor-pointer"
-            >
-              Start {questionCount}-Question Mock Exam
-            </Button>
-            <p className="text-center text-[11px] text-[#2d4a66]">
-              Missed topics can be sent directly into your Spaced Review Queue after grading.
-            </p>
-          </div>
-        </div>
-      </div>
+        <Button
+          disabled={selectedSlugs.length === 0}
+          onClick={handleStartExam}
+          className="aero-btn-primary flex min-h-11 w-full items-center justify-center rounded-xl px-5 py-2.5 text-sm font-semibold disabled:opacity-45 cursor-pointer"
+        >
+          Start {questionCount}-question exam
+        </Button>
+      </section>
     </div>
   );
 }
