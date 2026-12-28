@@ -7,7 +7,6 @@ import {
   DialogContent,
   DialogDescription,
   DialogTitle,
-  DialogTrigger,
 } from '@ui-sdk/react/dialog';
 import { Switch, SwitchThumb } from '@ui-sdk/react/switch';
 import { Download, Upload, X } from 'lucide-react';
@@ -15,6 +14,8 @@ import type { ThemePreference, UserPreferences } from '../lib/storage';
 import { exportMasteryJson, importMasteryJson, type MasteryState } from '../lib/mastery';
 
 interface SettingsDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
   preferences: UserPreferences;
   onChange: (next: UserPreferences) => void;
   runtimeTarget: 'desktop' | 'web';
@@ -29,6 +30,8 @@ const THEME_OPTIONS: Array<{ value: ThemePreference; label: string }> = [
 ];
 
 export function SettingsDialog({
+  open,
+  onOpenChange,
   preferences,
   onChange,
   runtimeTarget,
@@ -55,13 +58,7 @@ export function SettingsDialog({
   }
 
   return (
-    <Dialog>
-      <DialogTrigger
-        aria-label="Display settings"
-        className="aero-btn-glass inline-flex min-h-11 items-center rounded-xl px-3.5 py-2 text-sm font-medium cursor-pointer"
-      >
-        Display
-      </DialogTrigger>
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogBackdrop />
       <DialogContent className="aero-pane overflow-y-auto rounded-2xl p-6 aero-ink">
         <div className="flex items-start justify-between gap-4">

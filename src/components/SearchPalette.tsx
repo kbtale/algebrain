@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import {
   Command,
   CommandEmpty,
@@ -14,34 +14,29 @@ import {
   DialogBackdrop,
   DialogClose,
   DialogContent,
-  DialogShortcut,
   DialogTitle,
-  DialogTrigger,
 } from '@ui-sdk/react/dialog';
 import { ChevronRight, Search, X } from 'lucide-react';
 import { PATHWAYS, type BranchItem } from '../data/branches';
 import { getAllSectionsIndex } from '../data/curriculum';
 
 interface SearchPaletteProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
   branches: BranchItem[];
   onSelectBranch: (branch: BranchItem, sectionId?: string) => void;
 }
 
-export function SearchPalette({ branches, onSelectBranch }: SearchPaletteProps) {
-  const [open, setOpen] = useState(false);
+export function SearchPalette({
+  open,
+  onOpenChange,
+  branches,
+  onSelectBranch,
+}: SearchPaletteProps) {
   const sectionsIndex = useMemo(() => getAllSectionsIndex(), []);
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger
-        shortcut="mod+k"
-        aria-label="Search topics"
-        className="aero-btn-glass inline-flex min-h-11 items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-medium cursor-pointer"
-      >
-        <Search className="h-4 w-4 aero-accent" aria-hidden="true" />
-        <span className="hidden sm:inline">Search</span>
-        <DialogShortcut className="aero-subtle hidden rounded-md border px-1.5 py-0.5 font-mono text-xs aero-muted sm:inline-block" />
-      </DialogTrigger>
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogBackdrop />
       <DialogContent className="aero-pane overflow-hidden rounded-2xl p-0 aero-ink">
         <div className="flex items-center justify-between border-b aero-divider px-4 py-2.5">
@@ -62,14 +57,14 @@ export function SearchPalette({ branches, onSelectBranch }: SearchPaletteProps) 
               const match = branches.find((b) => b.slug === branchSlug);
               if (match) {
                 onSelectBranch(match, sectionId);
-                setOpen(false);
+                onOpenChange(false);
               }
               return;
             }
             const match = branches.find((b) => b.slug === value);
             if (match) {
               onSelectBranch(match);
-              setOpen(false);
+              onOpenChange(false);
             }
           }}
         >
