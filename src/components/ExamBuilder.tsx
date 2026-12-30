@@ -1,3 +1,4 @@
+import { recordMistake } from '../lib/journal';
 import { useEffect, useState } from 'react';
 import { Button } from '@ui-sdk/react/button';
 import { Input } from '@ui-sdk/react/input';
@@ -27,11 +28,7 @@ function formatClock(totalSeconds: number): string {
   return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
 }
 
-export function ExamBuilder({
-  branches,
-  onQueueReviewBranches,
-  onOpenBranch,
-}: ExamBuilderProps) {
+export function ExamBuilder({ branches, onQueueReviewBranches, onOpenBranch }: ExamBuilderProps) {
   const [selectedSlugs, setSelectedSlugs] = useState<string[]>([
     'algebra_i',
     'geometry',
@@ -47,6 +44,21 @@ export function ExamBuilder({
   const [remainingSeconds, setRemainingSeconds] = useState<number>(0);
   const [report, setReport] = useState<ExamReport | null>(null);
   const [queuedNotice, setQueuedNotice] = useState<boolean>(false);
+
+  useEffect(() => {
+    report?.questions
+      .filter((q) => !q.isCorrect && q.userAnswer)
+      .forEach((q) =>
+        recordMistake({
+          topic: q.topic,
+          question: q.prompt,
+          formula: q.formula,
+          submitted: q.userAnswer,
+          expected: q.displayAnswer,
+          guidance: q.hints[0],
+        }),
+      );
+  }, [report]);
 
   const isRunningTimed = Boolean(activeExam && !report && timerSeconds > 0);
 
@@ -157,7 +169,9 @@ export function ExamBuilder({
                     className="aero-callout-amber aero-row-btn flex min-h-11 w-full flex-col gap-2 rounded-xl border p-3.5 text-left cursor-pointer"
                   >
                     <div className="flex w-full items-center justify-between gap-2">
-                      <span className="truncate text-xs font-bold aero-ink">{entry.branchName}</span>
+                      <span className="truncate text-xs font-bold aero-ink">
+                        {entry.branchName}
+                      </span>
                       <span className="inline-flex shrink-0 items-center gap-1 text-xs font-bold aero-amber-text tabular-nums">
                         {entry.correct}/{entry.total} ({entry.percent}%)
                         <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -280,7 +294,11 @@ export function ExamBuilder({
           </div>
         </div>
 
-        <div className="flex flex-wrap gap-1.5" role="navigation" aria-label="Exam question selector">
+        <div
+          className="flex flex-wrap gap-1.5"
+          role="navigation"
+          aria-label="Exam question selector"
+        >
           {activeExam.questions.map((q, idx) => {
             const hasAnswer = Boolean((responses[q.id] ?? '').trim());
             const flagged = flaggedIds.includes(q.id);
@@ -348,7 +366,9 @@ export function ExamBuilder({
 
             {currentIdx + 1 < activeExam.questions.length ? (
               <Button
-                onClick={() => setCurrentIdx((i) => Math.min(activeExam.questions.length - 1, i + 1))}
+                onClick={() =>
+                  setCurrentIdx((i) => Math.min(activeExam.questions.length - 1, i + 1))
+                }
                 className="aero-btn-primary inline-flex min-h-11 items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold cursor-pointer"
               >
                 Next question

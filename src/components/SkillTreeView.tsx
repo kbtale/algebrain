@@ -3,18 +3,28 @@ import { Button } from '@ui-sdk/react/button';
 import { ChevronRight } from 'lucide-react';
 import type { BranchItem } from '../data/branches';
 import { CURRICULUM_BY_SLUG, type CurriculumTrack } from '../data/curriculum';
+import { getBranchCompletionPercent, masteryLevelLabel, type MasteryState } from '../lib/mastery';
 import { pluralize } from '../lib/format';
 
 interface SkillTreeViewProps {
+  mastery: MasteryState;
   branches: BranchItem[];
-  onOpenBranch: (branch: BranchItem) => void;
+  onOpenBranch: (branch: BranchItem, id?: string) => void;
 }
 
 const TIER_META: Array<{ tier: 1 | 2 | 3 | 4; label: string; subtitle: string }> = [
   { tier: 1, label: 'Tier 1: Foundations', subtitle: 'Arithmetic structure and readiness' },
   { tier: 2, label: 'Tier 2: Core gateways', subtitle: 'Linear systems, quadratics, and proofs' },
-  { tier: 3, label: 'Tier 3: Analytical bridges', subtitle: 'Logs, trig, pre-calculus, and CS math' },
-  { tier: 4, label: 'Tier 4: Advanced', subtitle: 'Calculus, linear algebra, discrete math, game theory' },
+  {
+    tier: 3,
+    label: 'Tier 3: Analytical bridges',
+    subtitle: 'Logs, trig, pre-calculus, and CS math',
+  },
+  {
+    tier: 4,
+    label: 'Tier 4: Advanced',
+    subtitle: 'Calculus, linear algebra, discrete math, game theory',
+  },
 ];
 
 const TRACKS: Array<'All' | CurriculumTrack> = [
@@ -25,14 +35,11 @@ const TRACKS: Array<'All' | CurriculumTrack> = [
   'CS & Applied',
 ];
 
-export function SkillTreeView({ branches, onOpenBranch }: SkillTreeViewProps) {
+export function SkillTreeView({ mastery, branches, onOpenBranch }: SkillTreeViewProps) {
   const [selectedTrack, setSelectedTrack] = useState<'All' | CurriculumTrack>('All');
-  const [focusedSlug, setFocusedSlug] = useState<string | null>(null);
+  const [focusedSlug, setFocusedSlug] = useState<string | null>('algebra_i');
 
-  const branchBySlug = useMemo(
-    () => new Map(branches.map((b) => [b.slug, b])),
-    [branches],
-  );
+  const branchBySlug = useMemo(() => new Map(branches.map((b) => [b.slug, b])), [branches]);
 
   const visibleBranches = useMemo(() => {
     if (selectedTrack === 'All') return branches;
@@ -52,13 +59,13 @@ export function SkillTreeView({ branches, onOpenBranch }: SkillTreeViewProps) {
     return { prereqs, unlocks };
   }, [branches, focusedSlug]);
 
-  const focusedBranch = focusedSlug ? branchBySlug.get(focusedSlug) ?? null : null;
+  const focusedBranch = focusedSlug ? (branchBySlug.get(focusedSlug) ?? null) : null;
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="space-y-1">
-          <h2 className="text-lg font-bold aero-ink">Prerequisite skill tree</h2>
+          <h2 className="text-lg font-bold aero-ink">Knowledge atlas</h2>
           <div className="flex flex-wrap items-center gap-3 text-xs aero-muted">
             <span className="inline-flex items-center gap-1.5">
               <span className="h-2.5 w-2.5 rounded-full bg-[#0284c7]" aria-hidden="true" />
@@ -86,7 +93,14 @@ export function SkillTreeView({ branches, onOpenBranch }: SkillTreeViewProps) {
           {TRACKS.map((track) => (
             <Button
               key={track}
-              onClick={() => setSelectedTrack(track)}
+              onClick={() => {
+                setSelectedTrack(track);
+                setFocusedSlug(
+                  branches.find(
+                    (b) => track === 'All' || CURRICULUM_BY_SLUG[b.slug]?.track === track,
+                  )?.slug ?? null,
+                );
+              }}
               className={`min-h-11 rounded-xl px-3.5 py-2 text-xs font-semibold cursor-pointer ${
                 selectedTrack === track ? 'aero-btn-primary' : 'aero-btn-glass'
               }`}
@@ -97,6 +111,51 @@ export function SkillTreeView({ branches, onOpenBranch }: SkillTreeViewProps) {
         </div>
       </div>
 
+      {focusedBranch && (
+        <section className="atlas">
+          <div className="connections incoming">
+            <BranchLines count={focusedRelations.prereqs.size} />
+            {[...focusedRelations.prereqs].map((slug) => (
+              <Button key={slug} className="secondary" onClick={() => setFocusedSlug(slug)}>
+                {branchBySlug.get(slug)?.name}
+              </Button>
+            ))}
+            {!focusedRelations.prereqs.size && <span>Start here</span>}
+          </div>
+          <div className="atlas-origin">
+            <Button className="primary" onClick={() => onOpenBranch(focusedBranch)}>
+              {focusedBranch.name} <ChevronRight />
+            </Button>
+            <strong>{getBranchCompletionPercent(mastery, focusedBranch.slug)}% progress</strong>
+          </div>
+          <div className="connections outgoing">
+            <BranchLines count={focusedRelations.unlocks.size} />
+            {[...focusedRelations.unlocks].map((slug) => (
+              <Button key={slug} className="secondary" onClick={() => setFocusedSlug(slug)}>
+                {branchBySlug.get(slug)?.name}
+              </Button>
+            ))}
+            {!focusedRelations.unlocks.size && <span>End of this path</span>}
+          </div>
+          <div className="atlas-sections division">
+            {CURRICULUM_BY_SLUG[focusedBranch.slug].chapters
+              .flatMap((c) => c.sections)
+              .map((lesson) => (
+                <Button
+                  key={lesson.id}
+                  className="list-row"
+                  onClick={() => onOpenBranch(focusedBranch, lesson.id)}
+                >
+                  <span>
+                    {lesson.title}
+                    <small>{masteryLevelLabel(mastery.sections[lesson.id]?.level ?? 0)}</small>
+                  </span>
+                  <ChevronRight size={17} />
+                </Button>
+              ))}
+          </div>
+        </section>
+      )}
       <div className="space-y-4">
         {TIER_META.map(({ tier, label, subtitle }) => {
           const tierBranches = visibleBranches.filter(
@@ -143,9 +202,10 @@ export function SkillTreeView({ branches, onOpenBranch }: SkillTreeViewProps) {
                     <button
                       key={branch.slug}
                       type="button"
-                      onMouseEnter={() => setFocusedSlug(branch.slug)}
-                      onFocus={() => setFocusedSlug(branch.slug)}
-                      onClick={() => onOpenBranch(branch)}
+                      onClick={() => {
+                        setFocusedSlug(branch.slug);
+                        document.querySelector('.atlas')?.scrollIntoView({ block: 'start' });
+                      }}
                       className={`flex min-h-20 min-w-0 flex-col justify-between rounded-xl p-3.5 text-left transition-[border-color,background-color,box-shadow] duration-150 cursor-pointer ${surfaceClass}`}
                     >
                       <div className="flex w-full items-start justify-between gap-2">
@@ -156,16 +216,20 @@ export function SkillTreeView({ branches, onOpenBranch }: SkillTreeViewProps) {
                                 {relationLabel}
                               </span>
                             ) : (
-                              curriculum?.track ?? 'Core'
+                              (curriculum?.track ?? 'Core')
                             )}
                           </div>
                           <div className="mt-0.5 text-sm font-bold aero-ink">{branch.name}</div>
                         </div>
-                        <ChevronRight className="mt-1 h-4 w-4 shrink-0 aero-muted" aria-hidden="true" />
+                        <ChevronRight
+                          className="mt-1 h-4 w-4 shrink-0 aero-muted"
+                          aria-hidden="true"
+                        />
                       </div>
                       <div className="mt-2 text-xs aero-muted tabular-nums">
                         {pluralize(chapterCount, 'chapter', 'chapters')},{' '}
-                        {pluralize(sectionCount, 'lesson', 'lessons')}
+                        {pluralize(sectionCount, 'lesson', 'lessons')} ·{' '}
+                        {getBranchCompletionPercent(mastery, branch.slug)}%
                       </div>
                     </button>
                   );
@@ -176,5 +240,25 @@ export function SkillTreeView({ branches, onOpenBranch }: SkillTreeViewProps) {
         })}
       </div>
     </div>
+  );
+}
+
+function BranchLines({ count }: { count: number }) {
+  return (
+    <svg aria-hidden="true" className="branch-lines" viewBox="0 0 100 100" preserveAspectRatio="none">
+      {Array.from({ length: Math.max(count, 1) }, (_, i) => {
+        const y = (100 * (i + 0.5)) / Math.max(count, 1);
+        return (
+          <path
+            key={i}
+            d={'M0 50 C52 50 48 ' + y + ' 100 ' + y}
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            vectorEffect="non-scaling-stroke"
+          />
+        );
+      })}
+    </svg>
   );
 }
