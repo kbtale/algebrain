@@ -1,13 +1,11 @@
+import { Sandbox } from './Sandbox';
+import { Journal } from './Journal';
 import { useMemo, useState } from 'react';
 import { Tabs, TabsList, TabsPanel, TabsTab } from '@ui-sdk/react/tabs';
 import { ChevronRight } from 'lucide-react';
 import type { BranchItem } from '../data/branches';
 import { getAllSectionsIndex } from '../data/curriculum';
-import {
-  getDueReviewSections,
-  masteryLevelLabel,
-  type MasteryState,
-} from '../lib/mastery';
+import { getDueReviewSections, masteryLevelLabel, type MasteryState } from '../lib/mastery';
 import type { StudyNotebookState } from '../lib/studyNotebook';
 import { MathScratchpad } from './MathScratchpad';
 import { FocusTimer } from './FocusTimer';
@@ -27,13 +25,10 @@ export function NotebookHub({
   onOpenSection,
   onCompleteFocusSession,
 }: NotebookHubProps) {
-  const [tab, setTab] = useState<'notes' | 'scratchpad' | 'timer'>('notes');
+  const [tab, setTab] = useState<'notes' | 'sandbox' | 'journal' | 'scratchpad' | 'timer'>('notes');
 
   const dueItems = useMemo(() => getDueReviewSections(mastery), [mastery]);
-  const sectionMap = useMemo(
-    () => new Map(getAllSectionsIndex().map((s) => [s.sectionId, s])),
-    [],
-  );
+  const sectionMap = useMemo(() => new Map(getAllSectionsIndex().map((s) => [s.sectionId, s])), []);
 
   const bookmarkedItems = useMemo(
     () =>
@@ -58,7 +53,13 @@ export function NotebookHub({
     <Tabs
       value={tab}
       onValueChange={(val) => {
-        if (val === 'notes' || val === 'scratchpad' || val === 'timer') {
+        if (
+          val === 'notes' ||
+          val === 'sandbox' ||
+          val === 'journal' ||
+          val === 'scratchpad' ||
+          val === 'timer'
+        ) {
           setTab(val);
         }
       }}
@@ -77,6 +78,18 @@ export function NotebookHub({
             Review &amp; notes ({dueItems.length + bookmarkedItems.length + notedItems.length})
           </TabsTab>
           <TabsTab
+            className="aero-tab min-h-11 rounded-lg px-3 text-sm font-semibold"
+            value="sandbox"
+          >
+            Sandbox
+          </TabsTab>
+          <TabsTab
+            className="aero-tab min-h-11 rounded-lg px-3 text-sm font-semibold"
+            value="journal"
+          >
+            Mistake journal
+          </TabsTab>
+          <TabsTab
             value="scratchpad"
             className="aero-tab inline-flex min-h-11 items-center rounded-lg px-4 py-2 text-sm font-semibold cursor-pointer"
           >
@@ -91,6 +104,17 @@ export function NotebookHub({
         </TabsList>
       </header>
 
+      <TabsPanel value="sandbox">
+        <Sandbox />
+      </TabsPanel>
+      <TabsPanel value="journal">
+        <Journal
+          retry={(id) => {
+            const branch = branches.find((b) => b.slug === sectionMap.get(id)?.branchSlug);
+            if (branch) onOpenSection(branch, id);
+          }}
+        />
+      </TabsPanel>
       <TabsPanel value="notes" className="space-y-6">
         <section className="space-y-3">
           <h2 className="text-sm font-semibold aero-ink tabular-nums">
@@ -114,7 +138,9 @@ export function NotebookHub({
                       <span className="block text-xs font-semibold aero-amber-text">
                         {item.branchName}
                       </span>
-                      <span className="block truncate text-sm font-bold aero-ink">{item.title}</span>
+                      <span className="block truncate text-sm font-bold aero-ink">
+                        {item.title}
+                      </span>
                       <span className="mt-0.5 block text-xs aero-muted tabular-nums">
                         {masteryLevelLabel(item.record.level)}, {item.record.intervalDays}d interval
                       </span>

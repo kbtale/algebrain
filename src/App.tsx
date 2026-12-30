@@ -1,14 +1,17 @@
+import { LabLibrary } from './components/Labs';
 import { useEffect, useMemo, useState } from 'react';
 import {
-  Bookmark,
   BookMarked,
-  BookOpen,
-  Compass,
-  Gauge,
-  Layers,
   Search,
-  SlidersHorizontal,
+  Settings,
+  Sun,
+  Compass,
+  BookOpen,
+  Layers,
+  NotebookPen,
 } from 'lucide-react';
+import { Button } from '@ui-sdk/react/button';
+import { Today, getResume, rememberLesson } from './components/Today';
 import { BRANCHES, PATHWAYS, type BranchItem, type PathwayId } from './data/branches';
 import { CURRICULUM_BY_SLUG } from './data/curriculum';
 import {
@@ -27,7 +30,7 @@ import {
   saveMasteryState,
   type MasteryState,
 } from './lib/mastery';
-import { formatNumber, pluralize } from './lib/format';
+import { pluralize } from './lib/format';
 import { AlgebrainLogo } from './components/AlgebrainLogo';
 import { MathBlock } from './components/MathBlock';
 import { SearchPalette } from './components/SearchPalette';
@@ -48,8 +51,8 @@ import {
   type StudyNotebookState,
 } from './lib/studyNotebook';
 
-type WorkspaceSection = 'courses' | 'mental-math' | 'practice' | 'notebook';
-type CurriculumViewMode = 'catalog' | 'skill-tree';
+type WorkspaceSection = 'today' | 'courses' | 'mental-math' | 'practice' | 'notebook';
+type CurriculumViewMode = 'catalog' | 'labs' | 'skill-tree';
 
 interface InitialRouteState {
   tab: WorkspaceSection;
@@ -62,6 +65,7 @@ interface InitialRouteState {
 const VALID_PATHWAYS = new Set<PathwayId>(PATHWAYS.map((p) => p.id));
 
 function parseTabParam(raw: string | null): WorkspaceSection {
+  if (raw === 'today') return 'today';
   if (raw === 'mental-math') return 'mental-math';
   if (raw === 'practice' || raw === 'study-tools') return 'practice';
   if (raw === 'notebook') return 'notebook';
@@ -79,6 +83,16 @@ function readInitialRoute(): InitialRouteState {
     };
   }
   const params = new URLSearchParams(window.location.search);
+  if (!params.size) {
+    const resume = getResume();
+    return {
+      tab: resume ? 'today' : 'courses',
+      view: 'catalog',
+      pathway: 'all',
+      branchSlug: resume ? null : 'geometry',
+      sectionId: resume ? null : 'geo-1-2',
+    };
+  }
   const rawView = params.get('view');
   const rawPathway = params.get('pathway');
   const rawBranch = params.get('branch');
@@ -86,11 +100,9 @@ function readInitialRoute(): InitialRouteState {
 
   return {
     tab: parseTabParam(params.get('tab')),
-    view: rawView === 'skill-tree' ? 'skill-tree' : 'catalog',
+    view: rawView === 'skill-tree' || rawView === 'labs' ? rawView : 'catalog',
     pathway:
-      rawPathway && VALID_PATHWAYS.has(rawPathway as PathwayId)
-        ? (rawPathway as PathwayId)
-        : 'all',
+      rawPathway && VALID_PATHWAYS.has(rawPathway as PathwayId) ? (rawPathway as PathwayId) : 'all',
     branchSlug: rawBranch && BRANCHES.some((b) => b.slug === rawBranch) ? rawBranch : null,
     sectionId: rawSection || null,
   };
@@ -103,17 +115,13 @@ function getSystemDark(): boolean {
   return window.matchMedia('(prefers-color-scheme: dark)').matches;
 }
 
-const NAV_ITEMS: Array<{
-  id: WorkspaceSection;
-  label: string;
-  shortLabel: string;
-  icon: typeof BookOpen;
-}> = [
-  { id: 'courses', label: 'Courses', shortLabel: 'Courses', icon: BookOpen },
-  { id: 'mental-math', label: 'Mental math', shortLabel: 'Mental', icon: Gauge },
-  { id: 'practice', label: 'Practice', shortLabel: 'Practice', icon: Layers },
-  { id: 'notebook', label: 'Notebook', shortLabel: 'Notebook', icon: Bookmark },
-];
+const NAV_ITEMS = [
+  { id: 'today', label: 'Today', icon: Sun },
+  { id: 'courses', label: 'Explore', icon: Compass },
+  { id: 'learn', label: 'Learn', icon: BookOpen },
+  { id: 'practice', label: 'Practice', icon: Layers },
+  { id: 'notebook', label: 'Notebook', icon: NotebookPen },
+] as const;
 
 export function App() {
   const initialRoute = useMemo(() => readInitialRoute(), []);
@@ -123,7 +131,7 @@ export function App() {
   const [activePathway, setActivePathway] = useState<'all' | PathwayId>(initialRoute.pathway);
   const [selectedBranch, setSelectedBranch] = useState<BranchItem | null>(() =>
     initialRoute.branchSlug
-      ? BRANCHES.find((b) => b.slug === initialRoute.branchSlug) ?? null
+      ? (BRANCHES.find((b) => b.slug === initialRoute.branchSlug) ?? null)
       : null,
   );
   const [selectedSectionId, setSelectedSectionId] = useState<string | null>(initialRoute.sectionId);
@@ -182,7 +190,10 @@ export function App() {
     root.style.colorScheme = resolvedTheme;
     root.dataset.highClarity = String(preferences.highClarity);
     root.dataset.reducedMotion = String(preferences.reducedMotion);
-    root.style.setProperty('--aero-bg-url', `url("${import.meta.env.BASE_URL}images/aero_bg.webp")`);
+    root.style.setProperty(
+      '--aero-bg-url',
+      `url("${import.meta.env.BASE_URL}images/aero_bg.webp")`,
+    );
     const themeMeta = document.querySelector('meta[name="theme-color"]');
     if (themeMeta) {
       themeMeta.setAttribute('content', resolvedTheme === 'dark' ? '#071322' : '#d4ebfa');
@@ -205,14 +216,15 @@ export function App() {
             params.set('section', selectedSectionId);
           }
         } else {
-          if (curriculumView === 'skill-tree') {
-            params.set('view', 'skill-tree');
+          if (curriculumView !== 'catalog') {
+            params.set('view', curriculumView);
           }
           if (activePathway !== 'all') {
             params.set('pathway', activePathway);
           }
         }
       }
+      if (!params.size) params.set('tab', 'courses');
       const query = params.toString();
       const nextUrl = `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`;
       window.history.replaceState(null, '', nextUrl);
@@ -231,10 +243,12 @@ export function App() {
 
   const masterySummary = useMemo(() => getMasterySummary(mastery), [mastery]);
   const dueCount = useMemo(() => getDueReviewSections(mastery).length, [mastery]);
-  const overallPercent =
-    masterySummary.totalSections > 0
-      ? Math.round((masterySummary.masteredSections / masterySummary.totalSections) * 100)
-      : 0;
+  useEffect(() => {
+    if (selectedBranch && activeSection === 'courses') {
+      rememberLesson(selectedBranch.slug, selectedSectionId);
+    }
+    document.documentElement.scrollTop = 0;
+  }, [selectedBranch, selectedSectionId, activeSection]);
 
   function handleRecordProgress(
     sectionId: string,
@@ -269,394 +283,290 @@ export function App() {
     setSelectedSectionId(sectionId ?? null);
   }
 
-  function goHome() {
-    setActiveSection('courses');
+  const destination =
+    activeSection === 'courses' && selectedBranch
+      ? 'learn'
+      : activeSection === 'mental-math'
+        ? 'practice'
+        : activeSection;
+
+  function navigate(id: (typeof NAV_ITEMS)[number]['id']) {
+    if (id === 'learn') {
+      const resume = getResume();
+      const branch = branches.find((b) => b.slug === (resume?.branchSlug ?? 'geometry'));
+      if (branch) openBranch(branch, resume?.sectionId ?? 'geo-1-2');
+      return;
+    }
     setSelectedBranch(null);
     setSelectedSectionId(null);
+    setActiveSection(id);
   }
 
   return (
-    <div className="min-h-screen lg:p-3">
+    <div className="workspace">
       <a href="#main-content" className="skip-link">
         Skip to main content
       </a>
-
-      <div className="aero-frame mx-auto flex min-h-screen max-w-[1400px] flex-col overflow-hidden lg:h-[calc(100vh-1.5rem)] lg:min-h-0 lg:flex-row lg:rounded-3xl">
-        <aside
-          aria-label="Primary navigation"
-          className="aero-rail hidden border-r aero-divider p-3.5 lg:flex lg:w-60 lg:shrink-0 lg:flex-col lg:gap-5"
-        >
-          <button
-            type="button"
-            onClick={goHome}
-            aria-label="Algebrain home"
-            className="flex min-h-11 items-center gap-2.5 rounded-xl px-1.5 text-left cursor-pointer"
-          >
-            <AlgebrainLogo size={34} />
-            <span className="text-lg font-extrabold tracking-tight aero-ink" translate="no">
-              Algebrain
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setSearchOpen(true)}
+      <header className="sky-bar">
+        <Button aria-label="Algebrain home" className="brand" onClick={() => navigate('today')}>
+          <AlgebrainLogo />
+          Algebrain
+        </Button>
+        <nav aria-label="Workspace">
+          {NAV_ITEMS.map(({ id, label, icon: Icon }) => (
+            <Button
+              key={id}
+              aria-current={destination === id ? 'page' : undefined}
+              onClick={() => navigate(id)}
+            >
+              <Icon aria-hidden="true" size={20} />
+              {label}
+              {id === 'notebook' && dueCount > 0 && <sup>{dueCount}</sup>}
+            </Button>
+          ))}
+        </nav>
+        <div className="tools">
+          <Button
             aria-label="Search topics"
-            className="aero-btn-glass flex min-h-11 w-full items-center justify-between gap-2 rounded-xl px-3 text-sm font-medium aero-muted cursor-pointer"
+            title="Search (Ctrl K)"
+            onClick={() => setSearchOpen(true)}
           >
-            <span className="inline-flex items-center gap-2">
-              <Search className="h-4 w-4 aero-accent" aria-hidden="true" />
-              Search…
-            </span>
-            <kbd className="aero-subtle rounded-md border px-1.5 py-0.5 font-mono text-[11px] aero-muted">
-              Ctrl K
-            </kbd>
-          </button>
-
-          <nav aria-label="Workspace" className="flex flex-col gap-1">
-            {NAV_ITEMS.map((item) => {
-              const Icon = item.icon;
-              const isCurrent = activeSection === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  aria-current={isCurrent ? 'page' : undefined}
-                  onClick={() => setActiveSection(item.id)}
-                  className="aero-nav-item flex min-h-11 w-full items-center justify-between gap-2 px-3 py-2 text-sm font-semibold cursor-pointer"
-                >
-                  <span className="inline-flex items-center gap-2.5">
-                    <Icon
-                      className={`h-4 w-4 shrink-0 ${isCurrent ? 'aero-accent' : 'opacity-75'}`}
-                      aria-hidden="true"
-                    />
-                    {item.label}
-                  </span>
-                  {item.id === 'notebook' && dueCount > 0 && (
-                    <span className="aero-callout-amber aero-amber-text rounded-md border px-1.5 py-0.5 text-[11px] font-bold tabular-nums">
-                      {dueCount}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </nav>
-
-          <div className="mt-auto space-y-4 border-t aero-divider pt-4">
-            <div className="space-y-1.5 px-1.5">
-              <div className="flex items-baseline justify-between text-xs font-semibold tabular-nums">
-                <span className="aero-muted">
-                  <strong className="aero-ink">
-                    {formatNumber(masterySummary.masteredSections)}
-                  </strong>
-                  /{formatNumber(masterySummary.totalSections)} mastered
-                </span>
-                {masterySummary.totalXp > 0 && (
-                  <span className="aero-emerald">{formatNumber(masterySummary.totalXp)} XP</span>
-                )}
-              </div>
-              <div className="aero-track h-1.5 w-full overflow-hidden rounded-full">
-                <div
-                  className="h-full rounded-full bg-[#0f766e]"
-                  style={{ width: `${overallPercent}%` }}
-                />
-              </div>
-            </div>
-
-            <div className="flex flex-col gap-0.5">
-              <button
-                type="button"
-                onClick={() => setPlacementOpen(true)}
-                className="aero-ghost-btn flex min-h-11 w-full items-center gap-2.5 rounded-xl px-3 text-sm font-medium cursor-pointer"
-              >
-                <Compass className="h-4 w-4 shrink-0 opacity-75" aria-hidden="true" />
-                Placement check
-              </button>
-              <button
-                type="button"
-                onClick={() => setFormulasOpen(true)}
-                aria-label="Formula and mnemonic sheet"
-                className="aero-ghost-btn flex min-h-11 w-full items-center gap-2.5 rounded-xl px-3 text-sm font-medium cursor-pointer"
-              >
-                <BookMarked className="h-4 w-4 shrink-0 opacity-75" aria-hidden="true" />
-                Formulas
-              </button>
-              <button
-                type="button"
-                onClick={() => setSettingsOpen(true)}
-                aria-label="Display settings"
-                className="aero-ghost-btn flex min-h-11 w-full items-center gap-2.5 rounded-xl px-3 text-sm font-medium cursor-pointer"
-              >
-                <SlidersHorizontal className="h-4 w-4 shrink-0 opacity-75" aria-hidden="true" />
-                Display
-              </button>
-            </div>
-          </div>
-        </aside>
-
-        <header className="aero-rail flex items-center justify-between gap-2 border-b aero-divider px-3 py-2.5 lg:hidden">
-          <button
-            type="button"
-            onClick={goHome}
-            aria-label="Algebrain home"
-            className="flex min-h-11 items-center gap-2 rounded-xl pr-2 text-left cursor-pointer"
+            <Search />
+          </Button>
+          <Button
+            aria-label="Formula and mnemonic sheet"
+            title="Formula explorer"
+            onClick={() => setFormulasOpen(true)}
           >
-            <AlgebrainLogo size={30} />
-            <span className="text-base font-extrabold tracking-tight aero-ink" translate="no">
-              Algebrain
-            </span>
-          </button>
-
-          <div className="flex items-center gap-1">
-            <button
-              type="button"
-              onClick={() => setSearchOpen(true)}
-              aria-label="Search topics"
-              className="aero-ghost-btn inline-flex h-11 w-11 items-center justify-center rounded-xl cursor-pointer"
-            >
-              <Search className="h-4 w-4 aero-accent" aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              onClick={() => setFormulasOpen(true)}
-              aria-label="Formula and mnemonic sheet"
-              className="aero-ghost-btn inline-flex h-11 w-11 items-center justify-center rounded-xl cursor-pointer"
-            >
-              <BookMarked className="h-4 w-4" aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              onClick={() => setSettingsOpen(true)}
-              aria-label="Display settings"
-              className="aero-ghost-btn inline-flex h-11 w-11 items-center justify-center rounded-xl cursor-pointer"
-            >
-              <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
-            </button>
-          </div>
-        </header>
-
-        <main
-          id="main-content"
-          tabIndex={-1}
-          className="aero-canvas min-w-0 flex-1 overflow-y-auto p-4 pb-24 outline-none sm:p-6 sm:pb-24 lg:px-6 lg:py-7 lg:pb-8"
-        >
-          {activeSection === 'courses' &&
-            (selectedBranch ? (
-              <BranchExplorer
-                key={`${selectedBranch.slug}:${selectedSectionId ?? 'first'}`}
-                branch={selectedBranch}
-                initialSectionId={selectedSectionId}
-                mastery={mastery}
-                notebook={notebook}
-                onRecordProgress={handleRecordProgress}
-                onToggleBookmark={(secId) => setNotebook((prev) => toggleBookmark(prev, secId))}
-                onSaveNote={(secId, text) =>
-                  setNotebook((prev) => saveSectionNote(prev, secId, text))
-                }
-                onBack={() => {
-                  setSelectedBranch(null);
-                  setSelectedSectionId(null);
-                }}
-                onNavigateBranch={openBranch}
-              />
-            ) : (
-              <div className="space-y-5">
-                <header className="flex flex-wrap items-center justify-between gap-3">
-                  <h1 className="text-2xl font-extrabold aero-ink">Courses</h1>
-
-                  <div className="flex flex-wrap items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setPlacementOpen(true)}
-                      className="aero-btn-primary inline-flex min-h-11 items-center rounded-xl px-4 py-2 text-xs font-semibold lg:hidden cursor-pointer"
-                    >
-                      Placement check
-                    </button>
-
-                    <div
-                      role="group"
-                      aria-label="Course view"
-                      className="aero-tab-list inline-flex gap-1 rounded-xl p-1"
-                    >
-                      <button
-                        type="button"
-                        onClick={() => setCurriculumView('catalog')}
-                        data-selected={curriculumView === 'catalog' ? '' : undefined}
-                        className="aero-tab min-h-10 rounded-lg px-3.5 py-1.5 text-xs font-semibold cursor-pointer"
-                      >
-                        Catalog
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setCurriculumView('skill-tree')}
-                        data-selected={curriculumView === 'skill-tree' ? '' : undefined}
-                        className="aero-tab min-h-10 rounded-lg px-3.5 py-1.5 text-xs font-semibold cursor-pointer"
-                      >
-                        Skill tree
-                      </button>
-                    </div>
-                  </div>
-                </header>
-
-                {curriculumView === 'skill-tree' ? (
-                  <SkillTreeView branches={branches} onOpenBranch={openBranch} />
-                ) : (
-                  <section aria-label="Course branches" className="space-y-5">
-                    <div className="aero-no-scrollbar flex flex-nowrap items-center gap-1.5 overflow-x-auto lg:overflow-visible">
-                      <button
-                        type="button"
-                        data-active={activePathway === 'all'}
-                        onClick={() => setActivePathway('all')}
-                        className="aero-chip min-h-11 shrink-0 whitespace-nowrap rounded-full px-2.5 py-1.5 text-xs font-semibold tabular-nums cursor-pointer"
-                      >
-                        All ({branches.length})
-                      </button>
-                      {PATHWAYS.map((pathway) => {
-                        const count = branches.filter((b) => b.pathway === pathway.id).length;
-                        return (
-                          <button
-                            key={pathway.id}
-                            type="button"
-                            data-active={activePathway === pathway.id}
-                            onClick={() => setActivePathway(pathway.id)}
-                            className="aero-chip min-h-11 shrink-0 whitespace-nowrap rounded-full px-2.5 py-1.5 text-xs font-semibold tabular-nums cursor-pointer"
-                          >
-                            {pathway.label} ({count})
-                          </button>
-                        );
-                      })}
-                    </div>
-
-                    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                      {filteredBranches.map((branch, index) => {
-                        const curriculum = CURRICULUM_BY_SLUG[branch.slug];
-                        const sectionCount =
-                          curriculum?.chapters.reduce((sum, ch) => sum + ch.sections.length, 0) ??
-                          0;
-                        const completion = getBranchCompletionPercent(mastery, branch.slug);
-
-                        return (
-                          <button
-                            key={branch.slug}
-                            type="button"
-                            onClick={() => openBranch(branch)}
-                            className="aero-card aero-branch-item flex min-w-0 flex-col overflow-hidden rounded-2xl text-left cursor-pointer"
-                          >
-                            <div className="aspect-[16/9] w-full overflow-hidden bg-slate-900">
-                              <img
-                                src={branch.imageUrl}
-                                alt={branch.name}
-                                width={640}
-                                height={360}
-                                loading={index < 6 ? 'eager' : 'lazy'}
-                                fetchPriority={index < 6 ? 'high' : 'auto'}
-                                className="h-full w-full object-cover"
-                              />
-                            </div>
-
-                            <div className="flex min-w-0 flex-1 flex-col gap-2.5 p-4">
-                              <div className="text-xs font-medium aero-muted tabular-nums">
-                                Tier {curriculum?.tier ?? 1},{' '}
-                                {pluralize(sectionCount, 'lesson', 'lessons')}
-                              </div>
-
-                              <div className="min-w-0">
-                                <h2 className="text-base font-bold aero-ink">{branch.name}</h2>
-                                <p className="mt-1 line-clamp-2 text-sm leading-relaxed aero-muted">
-                                  {branch.description}
-                                </p>
-                              </div>
-
-                              <div className="aero-formula-strip mt-auto overflow-x-auto px-3 py-2 text-center aero-ink">
-                                <MathBlock expression={branch.formula} className="text-sm" />
-                              </div>
-
-                              <p className="text-xs font-medium aero-emerald">
-                                {branch.mentalHook}
-                              </p>
-
-                              {completion > 0 && (
-                                <div className="space-y-1 pt-0.5 tabular-nums">
-                                  <div className="flex justify-between text-xs font-semibold aero-accent">
-                                    <span>Progress</span>
-                                    <span>{completion}%</span>
-                                  </div>
-                                  <div className="aero-track h-1.5 w-full overflow-hidden rounded-full">
-                                    <div
-                                      className="h-full rounded-full bg-[#0f766e]"
-                                      style={{ width: `${completion}%` }}
-                                    />
-                                  </div>
-                                </div>
-                              )}
-                            </div>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </section>
-                )}
-              </div>
-            ))}
-
-          {activeSection === 'mental-math' && <MentalMathDojo />}
-
-          {activeSection === 'practice' && (
-            <PracticeHub
-              branches={branches}
-              onQueueReviewBranches={handleQueueReviewBranches}
-              onOpenBranch={openBranch}
-            />
-          )}
-
-          {activeSection === 'notebook' && (
-            <NotebookHub
-              branches={branches}
+            <BookMarked />
+          </Button>
+          <Button
+            aria-label="Display settings"
+            title="Display settings"
+            onClick={() => setSettingsOpen(true)}
+          >
+            <Settings />
+          </Button>
+        </div>
+      </header>
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className={destination === 'learn' ? 'desk lesson' : 'desk'}
+      >
+        {activeSection === 'today' && (
+          <Today
+            mastery={mastery}
+            summary={masterySummary}
+            branches={branches}
+            onOpen={openBranch}
+            onPlacement={() => setPlacementOpen(true)}
+            onPractice={() => navigate('practice')}
+            onMental={() => setActiveSection('mental-math')}
+          />
+        )}
+        {activeSection === 'courses' &&
+          (selectedBranch ? (
+            <BranchExplorer
+              key={`${selectedBranch.slug}:${selectedSectionId ?? 'first'}`}
+              branch={selectedBranch}
+              initialSectionId={selectedSectionId}
               mastery={mastery}
               notebook={notebook}
-              onOpenSection={openBranch}
-              onCompleteFocusSession={(mins) =>
-                setNotebook((prev) => recordFocusSession(prev, mins))
+              onRecordProgress={handleRecordProgress}
+              onToggleBookmark={(secId) => setNotebook((prev) => toggleBookmark(prev, secId))}
+              onSaveNote={(secId, text) =>
+                setNotebook((prev) => saveSectionNote(prev, secId, text))
               }
+              onBack={() => {
+                setSelectedBranch(null);
+                setSelectedSectionId(null);
+              }}
+              onNavigateBranch={openBranch}
             />
-          )}
-        </main>
-      </div>
+          ) : (
+            <div className="space-y-5">
+              <header className="flex flex-wrap items-center justify-between gap-3">
+                <h1 className="text-2xl font-extrabold aero-ink">Courses</h1>
 
-      <nav
-        aria-label="Mobile navigation"
-        className="aero-mobile-nav fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t aero-divider lg:hidden"
-      >
-        {NAV_ITEMS.map((item) => {
-          const Icon = item.icon;
-          const isCurrent = activeSection === item.id;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              aria-current={isCurrent ? 'page' : undefined}
-              onClick={() => setActiveSection(item.id)}
-              className="aero-mobile-tab relative flex min-h-14 flex-col items-center justify-center gap-0.5 px-1 text-[11px] font-semibold cursor-pointer"
-            >
-              <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>{item.shortLabel}</span>
-              {item.id === 'notebook' && dueCount > 0 && (
-                <span className="aero-callout-amber aero-amber-text absolute top-1.5 right-3 rounded-full border px-1.5 text-[10px] font-bold leading-tight tabular-nums">
-                  {dueCount}
-                </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setPlacementOpen(true)}
+                    className="aero-btn-primary inline-flex min-h-11 items-center rounded-xl px-4 py-2 text-xs font-semibold cursor-pointer"
+                  >
+                    Placement check
+                  </button>
+
+                  <div
+                    role="group"
+                    aria-label="Course view"
+                    className="aero-tab-list inline-flex gap-1 rounded-xl p-1"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setCurriculumView('catalog')}
+                      data-selected={curriculumView === 'catalog' ? '' : undefined}
+                      className="aero-tab min-h-10 rounded-lg px-3.5 py-1.5 text-xs font-semibold cursor-pointer"
+                    >
+                      Catalog
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setCurriculumView('skill-tree')}
+                      data-selected={curriculumView === 'skill-tree' ? '' : undefined}
+                      className="aero-tab min-h-10 rounded-lg px-3.5 py-1.5 text-xs font-semibold cursor-pointer"
+                    >
+                      Knowledge atlas
+                    </button>
+                    <Button
+                      className="aero-tab min-h-10 rounded-lg px-3 text-xs font-semibold"
+                      data-selected={curriculumView === 'labs' ? '' : undefined}
+                      onClick={() => setCurriculumView('labs')}
+                    >
+                      Visual labs
+                    </Button>
+                  </div>
+                </div>
+              </header>
+
+              {curriculumView === 'labs' ? (
+                <LabLibrary
+                  onCube={() =>
+                    openBranch(
+                      branches.find((b) => b.slug === 'geometry')!,
+                      'geo-1-2',
+                    )
+                  }
+                />
+              ) : curriculumView === 'skill-tree' ? (
+                <SkillTreeView mastery={mastery} branches={branches} onOpenBranch={openBranch} />
+              ) : (
+                <section aria-label="Course branches" className="space-y-5">
+                  <div className="aero-no-scrollbar flex flex-nowrap items-center gap-1.5 overflow-x-auto flex-wrap">
+                    <button
+                      type="button"
+                      data-active={activePathway === 'all'}
+                      onClick={() => setActivePathway('all')}
+                      className="aero-chip min-h-11 shrink-0 whitespace-nowrap rounded-full px-2.5 py-1.5 text-xs font-semibold tabular-nums cursor-pointer"
+                    >
+                      All ({branches.length})
+                    </button>
+                    {PATHWAYS.map((pathway) => {
+                      const count = branches.filter((b) => b.pathway === pathway.id).length;
+                      return (
+                        <button
+                          key={pathway.id}
+                          type="button"
+                          data-active={activePathway === pathway.id}
+                          onClick={() => setActivePathway(pathway.id)}
+                          className="aero-chip min-h-11 shrink-0 whitespace-nowrap rounded-full px-2.5 py-1.5 text-xs font-semibold tabular-nums cursor-pointer"
+                        >
+                          {pathway.label} ({count})
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                    {filteredBranches.map((branch, index) => {
+                      const curriculum = CURRICULUM_BY_SLUG[branch.slug];
+                      const sectionCount =
+                        curriculum?.chapters.reduce((sum, ch) => sum + ch.sections.length, 0) ?? 0;
+                      const completion = getBranchCompletionPercent(mastery, branch.slug);
+
+                      return (
+                        <button
+                          key={branch.slug}
+                          type="button"
+                          onClick={() => openBranch(branch)}
+                          className="aero-card aero-branch-item flex min-w-0 flex-col overflow-hidden rounded-2xl text-left cursor-pointer"
+                        >
+                          <div className="aspect-[2.9] w-full overflow-hidden bg-slate-900">
+                            <img
+                              src={branch.imageUrl}
+                              alt=""
+                              width={640}
+                              height={360}
+                              loading={index < 6 ? 'eager' : 'lazy'}
+                              fetchPriority={index < 6 ? 'high' : 'auto'}
+                              className="h-full w-full object-cover"
+                            />
+                          </div>
+
+                          <div className="flex w-full min-w-0 flex-1 flex-col gap-2.5 p-4">
+                            <div className="text-xs font-medium aero-muted tabular-nums">
+                              Tier {curriculum?.tier ?? 1},{' '}
+                              {pluralize(sectionCount, 'lesson', 'lessons')}
+                            </div>
+
+                            <div className="min-w-0">
+                              <h2 className="text-base font-bold aero-ink">{branch.name}</h2>
+                            </div>
+
+                            <div className="aero-formula-strip mt-auto overflow-x-auto px-3 py-2 text-center aero-ink">
+                              <MathBlock expression={branch.formula} className="text-sm" />
+                            </div>
+
+                            {completion > 0 && (
+                              <div className="space-y-1 pt-0.5 tabular-nums">
+                                <div className="flex justify-between text-xs font-semibold aero-accent">
+                                  <span>Progress</span>
+                                  <span>{completion}%</span>
+                                </div>
+                                <div className="aero-track h-1.5 w-full overflow-hidden rounded-full">
+                                  <div
+                                    className="h-full rounded-full bg-[#0f766e]"
+                                    style={{ width: `${completion}%` }}
+                                  />
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </section>
               )}
-            </button>
-          );
-        })}
-      </nav>
+            </div>
+          ))}
 
+        {activeSection === 'mental-math' && <MentalMathDojo />}
+
+        {activeSection === 'practice' && (
+          <PracticeHub
+            onMental={() => setActiveSection('mental-math')}
+            branches={branches}
+            onQueueReviewBranches={handleQueueReviewBranches}
+            onOpenBranch={openBranch}
+          />
+        )}
+
+        {activeSection === 'notebook' && (
+          <NotebookHub
+            branches={branches}
+            mastery={mastery}
+            notebook={notebook}
+            onOpenSection={openBranch}
+            onCompleteFocusSession={(mins) => setNotebook((prev) => recordFocusSession(prev, mins))}
+          />
+        )}
+      </main>
       <SearchPalette
         open={searchOpen}
         onOpenChange={setSearchOpen}
         branches={branches}
         onSelectBranch={openBranch}
       />
-      <FormulaDrawer open={formulasOpen} onOpenChange={setFormulasOpen} />
+      <FormulaDrawer
+        onLesson={(entry) => {
+          const branch = branches.find((b) => b.slug === entry.branchSlug);
+          if (branch) openBranch(branch, entry.sectionId);
+        }}
+        open={formulasOpen}
+        onOpenChange={setFormulasOpen}
+      />
       <SettingsDialog
         open={settingsOpen}
         onOpenChange={setSettingsOpen}

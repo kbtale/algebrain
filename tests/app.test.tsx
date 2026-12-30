@@ -5,7 +5,7 @@ import { App } from '../src/App';
 describe('Algebrain application shell', () => {
   beforeEach(() => {
     window.localStorage.clear();
-    window.history.replaceState(null, '', '/');
+    window.history.replaceState(null, '', '/?tab=courses');
   });
 
   it('renders a skip link, logo mark, Courses heading, and all 29 branches with KaTeX', () => {
@@ -13,7 +13,7 @@ describe('Algebrain application shell', () => {
     const skipLink = screen.getByRole('link', { name: 'Skip to main content' });
     expect(skipLink).toHaveAttribute('href', '#main-content');
     expect(screen.getByRole('heading', { level: 1, name: 'Courses' })).toBeInTheDocument();
-    expect(document.querySelectorAll('svg[viewBox="0 0 40 40"]').length).toBeGreaterThanOrEqual(1);
+    expect(document.querySelectorAll('img[src$="favicon.svg"]').length).toBeGreaterThanOrEqual(1);
     expect(screen.getByRole('button', { name: 'All (29)' })).toBeInTheDocument();
     expect(screen.getByText('Fundamentals of Math')).toBeInTheDocument();
     expect(screen.getByText('Game Theory')).toBeInTheDocument();
@@ -30,11 +30,17 @@ describe('Algebrain application shell', () => {
   it('navigates across Courses, Mental math, Practice, and Notebook with aria-current', () => {
     render(<App />);
 
+    fireEvent.click(screen.getByRole('button', { name: 'Today' }));
     const mentalBtn = screen.getAllByRole('button', { name: 'Mental math' })[0];
     fireEvent.click(mentalBtn);
-    expect(mentalBtn).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('button', { name: 'Practice' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
     expect(screen.getByRole('heading', { level: 1, name: 'Mental math' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Squaring Numbers Ending in 5' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'Squaring Numbers Ending in 5' }),
+    ).toBeInTheDocument();
 
     const practiceBtn = screen.getAllByRole('button', { name: 'Practice' })[0];
     fireEvent.click(practiceBtn);
@@ -65,7 +71,7 @@ describe('Algebrain application shell', () => {
     expect(
       screen.getByRole('heading', {
         level: 1,
-        name: 'Linear Algebra with Computer Science Applications',
+        name: /Column View, Determinants/,
       }),
     ).toBeInTheDocument();
     expect(screen.getByText('Why it works')).toBeInTheDocument();
@@ -96,7 +102,7 @@ describe('Algebrain application shell', () => {
 
   it('switches to the Skill tree view', () => {
     render(<App />);
-    fireEvent.click(screen.getByRole('button', { name: 'Skill tree' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Knowledge atlas' }));
     expect(screen.getByText('Tier 1: Foundations')).toBeInTheDocument();
     expect(screen.getByText('Tier 4: Advanced')).toBeInTheDocument();
   });

@@ -28,10 +28,10 @@
   "author": "Carlos Bolívar",
   "license": "MIT",
   "dependencies": {
-    "@ui-sdk/core": "0.1.0-beta.23",
-    "@ui-sdk/react": "0.1.0-beta.23",
-    "katex": "^0.19.1",
-    "lucide-react": "^1.86.0",
+    "@ui-sdk/core": "0.1.0-beta.26",
+    "@ui-sdk/react": "0.1.0-beta.26",
+    "katex": "0.19.5",
+    "lucide-react": "1.96.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "zod": "^4.6.7"
