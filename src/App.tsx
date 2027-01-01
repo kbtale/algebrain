@@ -1,17 +1,13 @@
-import { LabLibrary } from './components/Labs';
 import { useEffect, useMemo, useState } from 'react';
 import {
   BookMarked,
+  BookOpen,
+  ClipboardCheck,
+  Home,
+  Layers,
   Search,
   Settings,
-  Sun,
-  Compass,
-  BookOpen,
-  Layers,
-  NotebookPen,
 } from 'lucide-react';
-import { Button } from '@ui-sdk/react/button';
-import { Today, getResume, rememberLesson } from './components/Today';
 import { BRANCHES, PATHWAYS, type BranchItem, type PathwayId } from './data/branches';
 import { CURRICULUM_BY_SLUG } from './data/curriculum';
 import {
@@ -32,78 +28,92 @@ import {
 } from './lib/mastery';
 import { pluralize } from './lib/format';
 import { AlgebrainLogo } from './components/AlgebrainLogo';
+import { HomeView, rememberLesson } from './components/HomeView';
 import { MathBlock } from './components/MathBlock';
 import { SearchPalette } from './components/SearchPalette';
 import { SettingsDialog } from './components/SettingsDialog';
 import { SkillTreeView } from './components/SkillTreeView';
 import { PlacementDialog } from './components/PlacementDialog';
 import { BranchExplorer } from './components/BranchExplorer';
-import { MentalMathDojo } from './components/MentalMathDojo';
 import { FormulaDrawer } from './components/FormulaDrawer';
-import { PracticeHub } from './components/PracticeHub';
-import { NotebookHub } from './components/NotebookHub';
+import { PracticeHub, type PracticeTab } from './components/PracticeHub';
+import { ReviewHub } from './components/ReviewHub';
+import { ActionButton } from './components/ui/ActionButton';
+import { FilterChips } from './components/ui/FilterChips';
+import { PageHeader } from './components/ui/PageHeader';
+import { SegmentedGroup } from './components/ui/SegmentedControl';
 import {
   loadNotebook,
-  recordFocusSession,
   saveNotebook,
   saveSectionNote,
   toggleBookmark,
   type StudyNotebookState,
 } from './lib/studyNotebook';
 
-type WorkspaceSection = 'today' | 'courses' | 'mental-math' | 'practice' | 'notebook';
-type CurriculumViewMode = 'catalog' | 'labs' | 'skill-tree';
+type WorkspaceSection = 'home' | 'courses' | 'practice' | 'review';
+type CourseViewMode = 'catalog' | 'skill-tree';
+type LessonInitialMode = 'learn' | 'practice' | 'lab';
 
 interface InitialRouteState {
   tab: WorkspaceSection;
-  view: CurriculumViewMode;
+  view: CourseViewMode;
   pathway: 'all' | PathwayId;
+  practiceMode: PracticeTab;
   branchSlug: string | null;
   sectionId: string | null;
 }
 
 const VALID_PATHWAYS = new Set<PathwayId>(PATHWAYS.map((p) => p.id));
 
+function parsePracticeMode(rawTab: string | null, rawMode: string | null): PracticeTab {
+  if (rawTab === 'mental-math' || rawMode === 'mental-math') return 'mental-math';
+  if (rawMode === 'exams') return 'exams';
+  return 'flashcards';
+}
+
 function parseTabParam(raw: string | null): WorkspaceSection {
-  if (raw === 'today') return 'today';
-  if (raw === 'mental-math') return 'mental-math';
-  if (raw === 'practice' || raw === 'study-tools') return 'practice';
-  if (raw === 'notebook') return 'notebook';
-  return 'courses';
+  if (raw === 'courses') return 'courses';
+  if (raw === 'practice' || raw === 'study-tools' || raw === 'mental-math') return 'practice';
+  if (raw === 'review' || raw === 'notebook') return 'review';
+  return 'home';
 }
 
 function readInitialRoute(): InitialRouteState {
   if (typeof window === 'undefined') {
     return {
-      tab: 'courses',
+      tab: 'home',
       view: 'catalog',
       pathway: 'all',
+      practiceMode: 'mental-math',
       branchSlug: null,
       sectionId: null,
     };
   }
   const params = new URLSearchParams(window.location.search);
   if (!params.size) {
-    const resume = getResume();
     return {
-      tab: resume ? 'today' : 'courses',
+      tab: 'home',
       view: 'catalog',
       pathway: 'all',
-      branchSlug: resume ? null : 'geometry',
-      sectionId: resume ? null : 'geo-1-2',
+      practiceMode: 'mental-math',
+      branchSlug: null,
+      sectionId: null,
     };
   }
+  const rawTab = params.get('tab');
   const rawView = params.get('view');
   const rawPathway = params.get('pathway');
   const rawBranch = params.get('branch');
   const rawSection = params.get('section');
+  const branchSlug = rawBranch && BRANCHES.some((b) => b.slug === rawBranch) ? rawBranch : null;
 
   return {
-    tab: parseTabParam(params.get('tab')),
-    view: rawView === 'skill-tree' || rawView === 'labs' ? rawView : 'catalog',
+    tab: branchSlug && !rawTab ? 'courses' : parseTabParam(rawTab),
+    view: rawView === 'skill-tree' ? 'skill-tree' : 'catalog',
     pathway:
       rawPathway && VALID_PATHWAYS.has(rawPathway as PathwayId) ? (rawPathway as PathwayId) : 'all',
-    branchSlug: rawBranch && BRANCHES.some((b) => b.slug === rawBranch) ? rawBranch : null,
+    practiceMode: parsePracticeMode(rawTab, params.get('mode')),
+    branchSlug,
     sectionId: rawSection || null,
   };
 }
@@ -116,25 +126,32 @@ function getSystemDark(): boolean {
 }
 
 const NAV_ITEMS = [
-  { id: 'today', label: 'Today', icon: Sun },
-  { id: 'courses', label: 'Explore', icon: Compass },
-  { id: 'learn', label: 'Learn', icon: BookOpen },
+  { id: 'home', label: 'Home', icon: Home },
+  { id: 'courses', label: 'Courses', icon: BookOpen },
   { id: 'practice', label: 'Practice', icon: Layers },
-  { id: 'notebook', label: 'Notebook', icon: NotebookPen },
+  { id: 'review', label: 'Review', icon: ClipboardCheck },
+] as const;
+
+const COURSE_VIEW_OPTIONS = [
+  { value: 'catalog', label: 'Catalog' },
+  { value: 'skill-tree', label: 'Skill map' },
 ] as const;
 
 export function App() {
   const initialRoute = useMemo(() => readInitialRoute(), []);
   const [branches, setBranches] = useState<BranchItem[]>(BRANCHES);
   const [activeSection, setActiveSection] = useState<WorkspaceSection>(initialRoute.tab);
-  const [curriculumView, setCurriculumView] = useState<CurriculumViewMode>(initialRoute.view);
+  const [courseView, setCourseView] = useState<CourseViewMode>(initialRoute.view);
   const [activePathway, setActivePathway] = useState<'all' | PathwayId>(initialRoute.pathway);
+  const [practiceTab, setPracticeTab] = useState<PracticeTab>(initialRoute.practiceMode);
+  const [mentalInitialMode, setMentalInitialMode] = useState<'studio' | 'sprint'>('studio');
   const [selectedBranch, setSelectedBranch] = useState<BranchItem | null>(() =>
     initialRoute.branchSlug
       ? (BRANCHES.find((b) => b.slug === initialRoute.branchSlug) ?? null)
       : null,
   );
   const [selectedSectionId, setSelectedSectionId] = useState<string | null>(initialRoute.sectionId);
+  const [lessonInitialMode, setLessonInitialMode] = useState<LessonInitialMode>('learn');
   const [preferences, setPreferences] = useState<UserPreferences>(() => loadPreferences());
   const [systemDark, setSystemDark] = useState<boolean>(() => getSystemDark());
   const [mastery, setMastery] = useState<MasteryState>(() => loadMasteryState());
@@ -196,7 +213,7 @@ export function App() {
     );
     const themeMeta = document.querySelector('meta[name="theme-color"]');
     if (themeMeta) {
-      themeMeta.setAttribute('content', resolvedTheme === 'dark' ? '#071322' : '#d4ebfa');
+      themeMeta.setAttribute('content', resolvedTheme === 'dark' ? '#061221' : '#d4ebfa');
     }
     savePreferences(preferences);
   }, [preferences, resolvedTheme]);
@@ -207,31 +224,36 @@ export function App() {
     }
     try {
       const params = new URLSearchParams();
-      if (activeSection !== 'courses') {
-        params.set('tab', activeSection);
-      } else {
+      if (activeSection === 'courses') {
+        params.set('tab', 'courses');
         if (selectedBranch) {
           params.set('branch', selectedBranch.slug);
           if (selectedSectionId) {
             params.set('section', selectedSectionId);
           }
         } else {
-          if (curriculumView !== 'catalog') {
-            params.set('view', curriculumView);
+          if (courseView !== 'catalog') {
+            params.set('view', courseView);
           }
           if (activePathway !== 'all') {
             params.set('pathway', activePathway);
           }
         }
+      } else if (activeSection === 'practice') {
+        params.set('tab', 'practice');
+        params.set('mode', practiceTab);
+      } else if (activeSection === 'review') {
+        params.set('tab', 'review');
+      } else {
+        params.set('tab', 'home');
       }
-      if (!params.size) params.set('tab', 'courses');
       const query = params.toString();
       const nextUrl = `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`;
       window.history.replaceState(null, '', nextUrl);
     } catch {
       return;
     }
-  }, [activeSection, curriculumView, activePathway, selectedBranch, selectedSectionId]);
+  }, [activeSection, courseView, activePathway, practiceTab, selectedBranch, selectedSectionId]);
 
   useEffect(() => {
     saveMasteryState(mastery);
@@ -243,6 +265,7 @@ export function App() {
 
   const masterySummary = useMemo(() => getMasterySummary(mastery), [mastery]);
   const dueCount = useMemo(() => getDueReviewSections(mastery).length, [mastery]);
+
   useEffect(() => {
     if (selectedBranch && activeSection === 'courses') {
       rememberLesson(selectedBranch.slug, selectedSectionId);
@@ -270,6 +293,17 @@ export function App() {
     });
   }
 
+  const pathwayOptions = useMemo(
+    () => [
+      { value: 'all' as const, label: `All (${branches.length})` },
+      ...PATHWAYS.map((pathway) => ({
+        value: pathway.id,
+        label: `${pathway.label} (${branches.filter((b) => b.pathway === pathway.id).length})`,
+      })),
+    ],
+    [branches],
+  );
+
   const filteredBranches = useMemo(() => {
     if (activePathway === 'all') {
       return branches;
@@ -277,100 +311,119 @@ export function App() {
     return branches.filter((branch) => branch.pathway === activePathway);
   }, [branches, activePathway]);
 
-  function openBranch(branch: BranchItem, sectionId?: string) {
+  function openBranch(
+    branch: BranchItem,
+    sectionId?: string,
+    initialMode: LessonInitialMode = 'learn',
+  ) {
     setActiveSection('courses');
     setSelectedBranch(branch);
     setSelectedSectionId(sectionId ?? null);
+    setLessonInitialMode(initialMode);
   }
 
-  const destination =
-    activeSection === 'courses' && selectedBranch
-      ? 'learn'
-      : activeSection === 'mental-math'
-        ? 'practice'
-        : activeSection;
-
-  function navigate(id: (typeof NAV_ITEMS)[number]['id']) {
-    if (id === 'learn') {
-      const resume = getResume();
-      const branch = branches.find((b) => b.slug === (resume?.branchSlug ?? 'geometry'));
-      if (branch) openBranch(branch, resume?.sectionId ?? 'geo-1-2');
-      return;
-    }
+  function navigate(id: WorkspaceSection) {
     setSelectedBranch(null);
     setSelectedSectionId(null);
+    setLessonInitialMode('learn');
     setActiveSection(id);
   }
 
+  function openMentalSprint() {
+    setMentalInitialMode('sprint');
+    setPracticeTab('mental-math');
+    setSelectedBranch(null);
+    setActiveSection('practice');
+  }
+
   return (
-    <div className="workspace">
+    <div className="ds-shell">
       <a href="#main-content" className="skip-link">
         Skip to main content
       </a>
-      <header className="sky-bar">
-        <Button aria-label="Algebrain home" className="brand" onClick={() => navigate('today')}>
-          <AlgebrainLogo />
-          Algebrain
-        </Button>
-        <nav aria-label="Workspace">
+
+      <header className="ds-topbar">
+        <button
+          type="button"
+          aria-label="Algebrain home"
+          className="ds-brand"
+          onClick={() => navigate('home')}
+        >
+          <AlgebrainLogo size={34} />
+          <span translate="no">Algebrain</span>
+        </button>
+
+        <nav aria-label="Workspace" className="ds-nav">
           {NAV_ITEMS.map(({ id, label, icon: Icon }) => (
-            <Button
+            <button
               key={id}
-              aria-current={destination === id ? 'page' : undefined}
+              type="button"
+              aria-current={activeSection === id ? 'page' : undefined}
               onClick={() => navigate(id)}
+              className="ds-nav-item"
             >
-              <Icon aria-hidden="true" size={20} />
-              {label}
-              {id === 'notebook' && dueCount > 0 && <sup>{dueCount}</sup>}
-            </Button>
+              <Icon className="ds-nav-icon h-5 w-5" aria-hidden="true" />
+              <span>{label}</span>
+              {id === 'review' && dueCount > 0 && (
+                <span className="ds-nav-badge">{dueCount}</span>
+              )}
+            </button>
           ))}
         </nav>
-        <div className="tools">
-          <Button
+
+        <div className="ds-tools">
+          <button
+            type="button"
             aria-label="Search topics"
             title="Search (Ctrl K)"
             onClick={() => setSearchOpen(true)}
+            className="ds-search-trigger"
           >
-            <Search />
-          </Button>
-          <Button
-            aria-label="Formula and mnemonic sheet"
-            title="Formula explorer"
+            <Search className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span className="ds-search-label">Search…</span>
+            <kbd className="ds-kbd">Ctrl K</kbd>
+          </button>
+
+          <ActionButton
+            variant="icon"
+            aria-label="Formula reference"
+            title="Formulas"
             onClick={() => setFormulasOpen(true)}
           >
-            <BookMarked />
-          </Button>
-          <Button
+            <BookMarked className="h-5 w-5" aria-hidden="true" />
+          </ActionButton>
+
+          <ActionButton
+            variant="icon"
             aria-label="Display settings"
             title="Display settings"
             onClick={() => setSettingsOpen(true)}
           >
-            <Settings />
-          </Button>
+            <Settings className="h-5 w-5" aria-hidden="true" />
+          </ActionButton>
         </div>
       </header>
-      <main
-        id="main-content"
-        tabIndex={-1}
-        className={destination === 'learn' ? 'desk lesson' : 'desk'}
-      >
-        {activeSection === 'today' && (
-          <Today
+
+      <main id="main-content" tabIndex={-1} className="ds-sheet">
+        {activeSection === 'home' && (
+          <HomeView
             mastery={mastery}
             summary={masterySummary}
             branches={branches}
             onOpen={openBranch}
             onPlacement={() => setPlacementOpen(true)}
-            onPractice={() => navigate('practice')}
-            onMental={() => setActiveSection('mental-math')}
+            onOpenMentalSprint={openMentalSprint}
+            onOpenReview={() => navigate('review')}
           />
         )}
+
         {activeSection === 'courses' &&
           (selectedBranch ? (
             <BranchExplorer
-              key={`${selectedBranch.slug}:${selectedSectionId ?? 'first'}`}
+              key={`${selectedBranch.slug}:${selectedSectionId ?? 'first'}:${lessonInitialMode}`}
               branch={selectedBranch}
               initialSectionId={selectedSectionId}
+              initialMode={lessonInitialMode}
               mastery={mastery}
               notebook={notebook}
               onRecordProgress={handleRecordProgress}
@@ -381,94 +434,46 @@ export function App() {
               onBack={() => {
                 setSelectedBranch(null);
                 setSelectedSectionId(null);
+                setLessonInitialMode('learn');
               }}
-              onNavigateBranch={openBranch}
+              onNavigateBranch={(branch, sectionId) => openBranch(branch, sectionId, 'learn')}
             />
           ) : (
-            <div className="space-y-5">
-              <header className="flex flex-wrap items-center justify-between gap-3">
-                <h1 className="text-2xl font-extrabold aero-ink">Courses</h1>
+            <div className="space-y-6">
+              <PageHeader
+                title="Courses"
+                meta={pluralize(branches.length, 'branch', 'branches')}
+                actions={
+                  <>
+                    <ActionButton variant="secondary" onClick={() => setPlacementOpen(true)}>
+                      Placement check
+                    </ActionButton>
+                    <SegmentedGroup
+                      ariaLabel="Course view"
+                      options={COURSE_VIEW_OPTIONS}
+                      value={courseView}
+                      onChange={setCourseView}
+                    />
+                  </>
+                }
+              />
 
-                <div className="flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setPlacementOpen(true)}
-                    className="aero-btn-primary inline-flex min-h-11 items-center rounded-xl px-4 py-2 text-xs font-semibold cursor-pointer"
-                  >
-                    Placement check
-                  </button>
-
-                  <div
-                    role="group"
-                    aria-label="Course view"
-                    className="aero-tab-list inline-flex gap-1 rounded-xl p-1"
-                  >
-                    <button
-                      type="button"
-                      onClick={() => setCurriculumView('catalog')}
-                      data-selected={curriculumView === 'catalog' ? '' : undefined}
-                      className="aero-tab min-h-10 rounded-lg px-3.5 py-1.5 text-xs font-semibold cursor-pointer"
-                    >
-                      Catalog
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setCurriculumView('skill-tree')}
-                      data-selected={curriculumView === 'skill-tree' ? '' : undefined}
-                      className="aero-tab min-h-10 rounded-lg px-3.5 py-1.5 text-xs font-semibold cursor-pointer"
-                    >
-                      Knowledge atlas
-                    </button>
-                    <Button
-                      className="aero-tab min-h-10 rounded-lg px-3 text-xs font-semibold"
-                      data-selected={curriculumView === 'labs' ? '' : undefined}
-                      onClick={() => setCurriculumView('labs')}
-                    >
-                      Visual labs
-                    </Button>
-                  </div>
-                </div>
-              </header>
-
-              {curriculumView === 'labs' ? (
-                <LabLibrary
-                  onCube={() =>
-                    openBranch(
-                      branches.find((b) => b.slug === 'geometry')!,
-                      'geo-1-2',
-                    )
-                  }
+              {courseView === 'skill-tree' ? (
+                <SkillTreeView
+                  mastery={mastery}
+                  branches={branches}
+                  onOpenBranch={(branch, sectionId) => openBranch(branch, sectionId, 'learn')}
                 />
-              ) : curriculumView === 'skill-tree' ? (
-                <SkillTreeView mastery={mastery} branches={branches} onOpenBranch={openBranch} />
               ) : (
-                <section aria-label="Course branches" className="space-y-5">
-                  <div className="aero-no-scrollbar flex flex-nowrap items-center gap-1.5 overflow-x-auto flex-wrap">
-                    <button
-                      type="button"
-                      data-active={activePathway === 'all'}
-                      onClick={() => setActivePathway('all')}
-                      className="aero-chip min-h-11 shrink-0 whitespace-nowrap rounded-full px-2.5 py-1.5 text-xs font-semibold tabular-nums cursor-pointer"
-                    >
-                      All ({branches.length})
-                    </button>
-                    {PATHWAYS.map((pathway) => {
-                      const count = branches.filter((b) => b.pathway === pathway.id).length;
-                      return (
-                        <button
-                          key={pathway.id}
-                          type="button"
-                          data-active={activePathway === pathway.id}
-                          onClick={() => setActivePathway(pathway.id)}
-                          className="aero-chip min-h-11 shrink-0 whitespace-nowrap rounded-full px-2.5 py-1.5 text-xs font-semibold tabular-nums cursor-pointer"
-                        >
-                          {pathway.label} ({count})
-                        </button>
-                      );
-                    })}
-                  </div>
+                <section aria-label="Course branches" className="space-y-6">
+                  <FilterChips
+                    ariaLabel="Filter by pathway"
+                    options={pathwayOptions}
+                    value={activePathway}
+                    onChange={setActivePathway}
+                  />
 
-                  <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                  <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
                     {filteredBranches.map((branch, index) => {
                       const curriculum = CURRICULUM_BY_SLUG[branch.slug];
                       const sectionCount =
@@ -480,9 +485,9 @@ export function App() {
                           key={branch.slug}
                           type="button"
                           onClick={() => openBranch(branch)}
-                          className="aero-card aero-branch-item flex min-w-0 flex-col overflow-hidden rounded-2xl text-left cursor-pointer"
+                          className="ds-card ds-card-interactive ds-branch-item flex min-w-0 flex-col overflow-hidden text-left"
                         >
-                          <div className="aspect-[2.9] w-full overflow-hidden bg-slate-900">
+                          <div className="aspect-[2.4] w-full overflow-hidden bg-slate-900">
                             <img
                               src={branch.imageUrl}
                               alt=""
@@ -494,29 +499,28 @@ export function App() {
                             />
                           </div>
 
-                          <div className="flex w-full min-w-0 flex-1 flex-col gap-2.5 p-4">
-                            <div className="text-xs font-medium aero-muted tabular-nums">
-                              Tier {curriculum?.tier ?? 1},{' '}
-                              {pluralize(sectionCount, 'lesson', 'lessons')}
+                          <div className="flex w-full min-w-0 flex-1 flex-col gap-3 p-4">
+                            <div className="space-y-1">
+                              <div className="text-xs font-semibold ds-muted tabular-nums">
+                                Tier {curriculum?.tier ?? 1} ·{' '}
+                                {pluralize(sectionCount, 'lesson', 'lessons')}
+                              </div>
+                              <h2 className="text-base font-bold ds-ink">{branch.name}</h2>
                             </div>
 
-                            <div className="min-w-0">
-                              <h2 className="text-base font-bold aero-ink">{branch.name}</h2>
-                            </div>
-
-                            <div className="aero-formula-strip mt-auto overflow-x-auto px-3 py-2 text-center aero-ink">
+                            <div className="ds-formula-box mt-auto">
                               <MathBlock expression={branch.formula} className="text-sm" />
                             </div>
 
                             {completion > 0 && (
-                              <div className="space-y-1 pt-0.5 tabular-nums">
-                                <div className="flex justify-between text-xs font-semibold aero-accent">
+                              <div className="space-y-1 tabular-nums">
+                                <div className="flex justify-between text-xs font-semibold ds-success">
                                   <span>Progress</span>
                                   <span>{completion}%</span>
                                 </div>
-                                <div className="aero-track h-1.5 w-full overflow-hidden rounded-full">
+                                <div className="ds-track">
                                   <div
-                                    className="h-full rounded-full bg-[#0f766e]"
+                                    className="ds-track-fill"
                                     style={{ width: `${completion}%` }}
                                   />
                                 </div>
@@ -532,37 +536,44 @@ export function App() {
             </div>
           ))}
 
-        {activeSection === 'mental-math' && <MentalMathDojo />}
-
         {activeSection === 'practice' && (
           <PracticeHub
-            onMental={() => setActiveSection('mental-math')}
+            activeTab={practiceTab}
+            onTabChange={(next) => {
+              setPracticeTab(next);
+              if (next !== 'mental-math') {
+                setMentalInitialMode('studio');
+              }
+            }}
+            mentalInitialMode={mentalInitialMode}
             branches={branches}
             onQueueReviewBranches={handleQueueReviewBranches}
-            onOpenBranch={openBranch}
+            onOpenBranch={(branch) => openBranch(branch)}
           />
         )}
 
-        {activeSection === 'notebook' && (
-          <NotebookHub
+        {activeSection === 'review' && (
+          <ReviewHub
             branches={branches}
             mastery={mastery}
             notebook={notebook}
-            onOpenSection={openBranch}
-            onCompleteFocusSession={(mins) => setNotebook((prev) => recordFocusSession(prev, mins))}
+            onOpenSection={(branch, sectionId) => openBranch(branch, sectionId, 'learn')}
+            onStartPractice={() => navigate('practice')}
+            onBrowseCourses={() => navigate('courses')}
           />
         )}
       </main>
+
       <SearchPalette
         open={searchOpen}
         onOpenChange={setSearchOpen}
         branches={branches}
-        onSelectBranch={openBranch}
+        onSelectBranch={(branch, sectionId) => openBranch(branch, sectionId, 'learn')}
       />
       <FormulaDrawer
         onLesson={(entry) => {
           const branch = branches.find((b) => b.slug === entry.branchSlug);
-          if (branch) openBranch(branch, entry.sectionId);
+          if (branch) openBranch(branch, entry.sectionId, 'learn');
         }}
         open={formulasOpen}
         onOpenChange={setFormulasOpen}
@@ -580,7 +591,7 @@ export function App() {
         open={placementOpen}
         onOpenChange={setPlacementOpen}
         branches={branches}
-        onOpenBranch={openBranch}
+        onOpenBranch={(branch) => openBranch(branch)}
       />
     </div>
   );

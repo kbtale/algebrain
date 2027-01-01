@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
-import { Button } from '@ui-sdk/react/button';
 import { Download, Eraser, Trash2, Undo2 } from 'lucide-react';
+import { ActionButton } from './ui/ActionButton';
 
 interface StrokePoint {
   x: number;
@@ -21,22 +21,22 @@ interface MathScratchpadProps {
 }
 
 const INK_COLORS = [
-  { label: 'Ink navy', value: '#0b1f33' },
-  { label: 'Sky blue', value: '#0284c7' },
-  { label: 'Teal', value: '#0f766e' },
-  { label: 'Amber', value: '#d97706' },
+  { label: 'Ink navy', value: '#071a33' },
+  { label: 'Cobalt', value: '#0058d6' },
+  { label: 'Teal', value: '#0d7a6e' },
+  { label: 'Amber', value: '#c26408' },
 ];
 
 export function MathScratchpad({ compact = false }: MathScratchpadProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [strokes, setStrokes] = useState<Stroke[]>([]);
   const [activeStroke, setActiveStroke] = useState<Stroke | null>(null);
-  const [inkColor, setInkColor] = useState('#0b1f33');
+  const [inkColor, setInkColor] = useState('#071a33');
   const [eraserMode, setEraserMode] = useState(false);
   const [backdrop, setBackdrop] = useState<BackdropMode>('grid');
 
   const canvasWidth = compact ? 520 : 880;
-  const canvasHeight = compact ? 300 : 420;
+  const canvasHeight = compact ? 280 : 420;
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -50,7 +50,7 @@ export function MathScratchpad({ compact = false }: MathScratchpadProps) {
 
     if (backdrop === 'grid' || backdrop === 'axes') {
       const step = 28;
-      ctx.strokeStyle = 'rgba(2, 132, 199, 0.14)';
+      ctx.strokeStyle = 'rgba(0, 88, 214, 0.12)';
       ctx.lineWidth = 1;
       for (let x = step; x < canvasWidth; x += step) {
         ctx.beginPath();
@@ -69,7 +69,7 @@ export function MathScratchpad({ compact = false }: MathScratchpadProps) {
     if (backdrop === 'axes') {
       const cx = canvasWidth / 2;
       const cy = canvasHeight / 2;
-      ctx.strokeStyle = 'rgba(11, 31, 51, 0.55)';
+      ctx.strokeStyle = 'rgba(7, 26, 51, 0.55)';
       ctx.lineWidth = 1.6;
       ctx.beginPath();
       ctx.moveTo(0, cy);
@@ -158,69 +158,67 @@ export function MathScratchpad({ compact = false }: MathScratchpadProps) {
                   setInkColor(c.value);
                   setEraserMode(false);
                 }}
-                className="flex h-11 w-11 items-center justify-center rounded-xl cursor-pointer"
+                className="flex h-11 w-11 items-center justify-center rounded-xl"
               >
                 <span
                   className={`block h-6 w-6 rounded-full border-2 ${
-                    selected ? 'border-[#38bdf8] ring-2 ring-[#0284c7]/40' : 'border-white shadow-sm'
+                    selected ? 'border-[#0058d6] ring-2 ring-[#67cfff]/60' : 'border-white shadow-sm'
                   }`}
                   style={{ backgroundColor: c.value }}
                 />
               </button>
             );
           })}
-          <Button
+          <ActionButton
+            variant={eraserMode ? 'primary' : 'secondary'}
+            size="sm"
             onClick={() => setEraserMode((e) => !e)}
-            className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold cursor-pointer ${
-              eraserMode ? 'aero-btn-primary' : 'aero-btn-glass'
-            }`}
           >
             <Eraser className="h-3.5 w-3.5" aria-hidden="true" />
             Eraser
-          </Button>
+          </ActionButton>
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
           {(['grid', 'axes', 'blank'] as const).map((mode) => (
-            <Button
+            <ActionButton
               key={mode}
+              variant={backdrop === mode ? 'primary' : 'secondary'}
+              size="sm"
+              className="capitalize"
               onClick={() => setBackdrop(mode)}
-              className={`min-h-11 rounded-xl px-3 py-2 text-xs font-semibold capitalize cursor-pointer ${
-                backdrop === mode ? 'aero-btn-primary' : 'aero-btn-glass'
-              }`}
             >
               {mode}
-            </Button>
+            </ActionButton>
           ))}
-          <Button
+          <ActionButton
+            variant="secondary"
+            size="sm"
             disabled={strokes.length === 0}
             onClick={() => setStrokes((prev) => prev.slice(0, -1))}
-            className="aero-btn-glass inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold disabled:opacity-45 cursor-pointer"
           >
             <Undo2 className="h-3.5 w-3.5" aria-hidden="true" />
             Undo
-          </Button>
-          <Button
+          </ActionButton>
+          <ActionButton
+            variant="secondary"
+            size="sm"
             disabled={strokes.length === 0}
             onClick={() => setStrokes([])}
-            className="aero-btn-glass inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold disabled:opacity-45 cursor-pointer"
           >
             <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
             Clear
-          </Button>
+          </ActionButton>
           {!compact && (
-            <Button
-              onClick={handleDownload}
-              className="aero-btn-glass inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold cursor-pointer"
-            >
-              <Download className="h-3.5 w-3.5 aero-accent" aria-hidden="true" />
+            <ActionButton variant="secondary" size="sm" onClick={handleDownload}>
+              <Download className="h-3.5 w-3.5" aria-hidden="true" />
               Export PNG
-            </Button>
+            </ActionButton>
           )}
         </div>
       </div>
 
-      <div className="overflow-hidden rounded-2xl border aero-divider bg-white shadow-inner">
+      <div className="overflow-hidden rounded-2xl border ds-divider bg-white shadow-inner">
         <canvas
           ref={canvasRef}
           width={canvasWidth}

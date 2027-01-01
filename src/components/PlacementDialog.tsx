@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { Button } from '@ui-sdk/react/button';
 import {
   Dialog,
   DialogBackdrop,
@@ -8,10 +7,13 @@ import {
   DialogDescription,
   DialogTitle,
 } from '@ui-sdk/react/dialog';
-import { CheckCircle2, ChevronRight, RotateCcw, X } from 'lucide-react';
+import { CheckCircle2, RotateCcw, X } from 'lucide-react';
 import type { BranchItem } from '../data/branches';
 import { PLACEMENT_QUESTIONS, evaluatePlacement } from '../lib/placement';
 import { MathBlock } from './MathBlock';
+import { ActionButton } from './ui/ActionButton';
+import { ActionRow } from './ui/ActionRow';
+import { Surface } from './ui/Surface';
 
 interface PlacementDialogProps {
   open: boolean;
@@ -33,7 +35,7 @@ export function PlacementDialog({
   const currentQuestion = PLACEMENT_QUESTIONS[stepIndex];
   const result = finished ? evaluatePlacement(answers) : null;
   const recommendedBranch = result
-    ? branches.find((b) => b.slug === result.recommendedBranchSlug) ?? null
+    ? (branches.find((b) => b.slug === result.recommendedBranchSlug) ?? null)
     : null;
   const alternateBranches = result
     ? result.alternateBranchSlugs
@@ -65,139 +67,125 @@ export function PlacementDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogBackdrop />
-      <DialogContent className="aero-pane overflow-y-auto rounded-2xl p-6 aero-ink">
+      <DialogContent className="ds-overlay overflow-y-auto rounded-2xl p-6">
         <div className="flex items-start justify-between gap-4">
           <div>
-            <DialogTitle className="text-lg font-bold aero-ink">Placement check</DialogTitle>
-            <DialogDescription className="mt-1 text-sm aero-muted">
-              6 questions to match your starting branch.
+            <DialogTitle className="text-lg font-extrabold ds-ink">Placement check</DialogTitle>
+            <DialogDescription className="mt-1 text-sm ds-muted">
+              6 questions to match your starting course.
             </DialogDescription>
           </div>
-          <DialogClose
-            aria-label="Close placement check"
-            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl aero-muted aero-row-btn cursor-pointer"
-          >
+          <DialogClose aria-label="Close placement check" className="ds-btn ds-btn-icon">
             <X className="h-4 w-4" aria-hidden="true" />
           </DialogClose>
         </div>
 
         {!finished ? (
           <div className="mt-5 space-y-4">
-            <div className="flex items-center justify-between text-xs font-semibold tabular-nums">
-              <span className="aero-accent">
+            <div className="flex items-center justify-between text-xs font-bold tabular-nums">
+              <span className="ds-accent">
                 Question {stepIndex + 1} of {PLACEMENT_QUESTIONS.length}
               </span>
-              <span className="aero-muted">{currentQuestion.topic}</span>
+              <span className="ds-muted">{currentQuestion.topic}</span>
             </div>
 
-            <div className="aero-track h-1.5 w-full overflow-hidden rounded-full">
+            <div className="ds-track">
               <div
-                className="h-full rounded-full bg-[#0369a1]"
-                style={{ width: `${((stepIndex + 1) / PLACEMENT_QUESTIONS.length) * 100}%` }}
+                className="ds-track-fill"
+                style={{
+                  width: `${((stepIndex + 1) / PLACEMENT_QUESTIONS.length) * 100}%`,
+                  background: 'var(--ds-accent)',
+                }}
               />
             </div>
 
-            <div className="aero-surface rounded-xl border p-4">
-              <p className="text-sm font-semibold aero-ink">{currentQuestion.prompt}</p>
+            <Surface variant="subtle" className="space-y-3 p-4">
+              <p className="text-sm font-semibold ds-ink">{currentQuestion.prompt}</p>
               {currentQuestion.formula && (
-                <div className="aero-tinted mt-3 overflow-x-auto rounded-lg border px-3 py-2 text-center aero-ink">
+                <Surface variant="formula" className="py-2.5">
                   <MathBlock expression={currentQuestion.formula} display className="text-base" />
-                </div>
+                </Surface>
               )}
-            </div>
+            </Surface>
 
             <div className="grid gap-2.5 sm:grid-cols-2">
               {currentQuestion.options.map((option) => (
-                <Button
+                <ActionButton
                   key={option.id}
+                  variant="secondary"
                   onClick={() => handleSelectOption(option.id)}
-                  className="aero-btn-glass flex min-h-12 items-center justify-center rounded-xl px-4 py-2.5 text-sm font-semibold cursor-pointer"
                 >
                   {option.formula ? (
                     <MathBlock expression={option.formula} className="text-sm" />
                   ) : (
                     option.label
                   )}
-                </Button>
+                </ActionButton>
               ))}
             </div>
 
             <div className="flex items-center justify-between pt-1">
-              <Button
+              <ActionButton
+                variant="secondary"
+                size="sm"
                 disabled={stepIndex === 0}
                 onClick={() => setStepIndex((i) => Math.max(0, i - 1))}
-                className="aero-btn-glass min-h-11 rounded-xl px-3.5 py-2 text-xs font-semibold disabled:opacity-45 cursor-pointer"
               >
                 Previous
-              </Button>
-              <Button
-                onClick={() => setFinished(true)}
-                className="min-h-11 rounded-lg px-2 text-xs font-semibold aero-accent hover:underline cursor-pointer"
-              >
+              </ActionButton>
+              <ActionButton variant="ghost" size="sm" onClick={() => setFinished(true)}>
                 Skip to result
-              </Button>
+              </ActionButton>
             </div>
           </div>
         ) : (
           result && (
             <div className="mt-5 space-y-5">
-              <div className="aero-callout-emerald rounded-2xl border p-4">
-                <div className="flex items-center gap-2 text-sm font-semibold aero-emerald tabular-nums">
+              <Surface variant="success" className="space-y-2 p-4">
+                <div className="flex items-center gap-2 text-sm font-bold ds-success tabular-nums">
                   <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
                   Score: {result.score}/{result.total}
                 </div>
-                <p className="mt-2 text-sm leading-relaxed aero-ink">{result.summary}</p>
-              </div>
+                <p className="text-sm leading-relaxed ds-ink">{result.summary}</p>
+              </Surface>
 
               {recommendedBranch && (
                 <div className="space-y-2">
-                  <div className="text-xs font-semibold aero-muted">Recommended branch</div>
-                  <button
-                    type="button"
-                    onClick={() => launchBranch(recommendedBranch)}
-                    className="aero-surface aero-row-btn flex min-h-11 w-full items-center justify-between gap-3 rounded-2xl border p-4 text-left cursor-pointer"
-                  >
-                    <span className="min-w-0">
-                      <span className="block text-base font-bold aero-ink">
-                        {recommendedBranch.name}
-                      </span>
-                      <span className="mt-0.5 block text-xs aero-muted">
-                        {recommendedBranch.description}
-                      </span>
-                    </span>
-                    <ChevronRight className="h-4 w-4 shrink-0 aero-muted" aria-hidden="true" />
-                  </button>
+                  <div className="text-xs font-bold ds-muted">Recommended course</div>
+                  <Surface variant="card" className="overflow-hidden">
+                    <ActionRow
+                      title={recommendedBranch.name}
+                      subtitle={recommendedBranch.description}
+                      onClick={() => launchBranch(recommendedBranch)}
+                    />
+                  </Surface>
                 </div>
               )}
 
               {alternateBranches.length > 0 && (
                 <div className="space-y-2">
-                  <div className="text-xs font-semibold aero-muted">Also a fit</div>
+                  <div className="text-xs font-bold ds-muted">Also a fit</div>
                   <div className="flex flex-wrap gap-2">
                     {alternateBranches.map((alt) => (
-                      <Button
+                      <ActionButton
                         key={alt.slug}
+                        variant="secondary"
+                        size="sm"
                         onClick={() => launchBranch(alt)}
-                        className="aero-btn-glass min-h-11 rounded-xl px-3.5 py-2 text-xs font-semibold cursor-pointer"
                       >
                         {alt.name}
-                      </Button>
+                      </ActionButton>
                     ))}
                   </div>
                 </div>
               )}
 
-              <div className="flex items-center justify-between border-t aero-divider pt-4">
-                <Button
-                  onClick={resetQuiz}
-                  className="aero-btn-glass inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold cursor-pointer"
-                >
+              <div className="flex items-center justify-between border-t ds-divider pt-4">
+                <ActionButton variant="secondary" size="sm" onClick={resetQuiz}>
                   <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                   Retake check
-                </Button>
-                <DialogClose className="aero-btn-primary min-h-11 rounded-xl px-4 py-2 text-sm font-semibold cursor-pointer">
-                  Close
-                </DialogClose>
+                </ActionButton>
+                <DialogClose className="ds-btn ds-btn-primary">Close</DialogClose>
               </div>
             </div>
           )

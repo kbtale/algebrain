@@ -38,15 +38,12 @@ export function SearchPalette({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogBackdrop />
-      <DialogContent className="aero-pane overflow-hidden rounded-2xl p-0 aero-ink">
-        <div className="flex items-center justify-between border-b aero-divider px-4 py-2.5">
-          <DialogTitle className="text-sm font-semibold aero-ink">
-            Search branches and sections
+      <DialogContent className="ds-overlay overflow-hidden rounded-2xl p-0">
+        <div className="flex items-center justify-between border-b ds-divider px-4 py-2.5">
+          <DialogTitle className="text-sm font-bold ds-ink">
+            Search branches and lessons
           </DialogTitle>
-          <DialogClose
-            aria-label="Close search"
-            className="inline-flex h-11 w-11 items-center justify-center rounded-xl aero-muted aero-row-btn cursor-pointer"
-          >
+          <DialogClose aria-label="Close search" className="ds-btn ds-btn-icon">
             <X className="h-4 w-4" aria-hidden="true" />
           </DialogClose>
         </div>
@@ -68,57 +65,53 @@ export function SearchPalette({
             }
           }}
         >
-          <div className="flex items-center gap-2.5 border-b aero-divider px-4 py-3 focus-within:ring-2 focus-within:ring-inset focus-within:ring-[#0284c7]">
-            <Search className="h-4 w-4 shrink-0 aero-accent" aria-hidden="true" />
+          <div className="flex items-center gap-2.5 border-b ds-divider px-4 py-3 focus-within:ring-2 focus-within:ring-inset focus-within:ring-[#0058d6]">
+            <Search className="h-4 w-4 shrink-0 ds-accent" aria-hidden="true" />
             <CommandInput
-              aria-label="Search mathematics branches and sections"
+              aria-label="Search mathematics branches and lessons"
               placeholder="Search Chain Rule, Eigenvalues, Vieta, Bayes…"
               spellCheck={false}
-              className="w-full bg-transparent text-base aero-ink placeholder:text-[var(--aero-placeholder)] focus:outline-none sm:text-sm"
+              className="w-full bg-transparent text-base ds-ink placeholder:text-[var(--ds-placeholder)] focus:outline-none sm:text-sm"
             />
           </div>
-          <CommandEmpty className="px-4 py-8 text-center text-sm aero-muted">
-            No matching branches or sections found.
+          <CommandEmpty className="px-4 py-8 text-center text-sm ds-muted">
+            No matching branches or lessons found.
           </CommandEmpty>
           <CommandList className="max-h-96 overflow-y-auto p-2">
             {PATHWAYS.map((pathway) => {
               const items = branches.filter((b) => b.pathway === pathway.id);
-              if (items.length === 0) {
-                return null;
-              }
+              if (items.length === 0) return null;
               return (
                 <CommandGroup key={pathway.id} className="mb-2">
-                  <CommandGroupLabel className="px-3 py-1.5 text-xs font-semibold aero-accent">
+                  <CommandGroupLabel className="px-3 py-1.5 text-xs font-bold ds-accent">
                     {pathway.label}
                   </CommandGroupLabel>
                   {items.map((branch) => (
                     <CommandItem
                       key={branch.slug}
                       value={branch.slug}
-                      className="aero-cmd-item flex min-h-11 items-center justify-between gap-2 rounded-xl px-3 py-2 text-sm aero-ink cursor-pointer"
+                      className="flex min-h-11 items-center justify-between gap-2 rounded-xl px-3 py-2 text-sm ds-ink data-[highlighted]:bg-[var(--ds-accent-soft)] cursor-pointer"
                     >
                       <span className="font-medium">{branch.name}</span>
-                      <ChevronRight className="h-4 w-4 shrink-0 aero-muted" aria-hidden="true" />
+                      <ChevronRight className="h-4 w-4 shrink-0 ds-muted" aria-hidden="true" />
                     </CommandItem>
                   ))}
                 </CommandGroup>
               );
             })}
-            <CommandSeparator className="my-2 border-t aero-divider" />
+            <CommandSeparator className="my-2 border-t ds-divider" />
             <CommandGroup className="mb-2">
-              <CommandGroupLabel className="px-3 py-1.5 text-xs font-semibold aero-emerald">
-                Sections
+              <CommandGroupLabel className="px-3 py-1.5 text-xs font-bold ds-success">
+                Lessons
               </CommandGroupLabel>
               {sectionsIndex.map((entry) => (
                 <CommandItem
                   key={entry.sectionId}
                   value={`section:${entry.branchSlug}:${entry.sectionId}`}
-                  className="aero-cmd-item flex min-h-11 items-center justify-between gap-2 rounded-xl px-3 py-2 text-sm aero-ink cursor-pointer"
+                  className="flex min-h-11 items-center justify-between gap-2 rounded-xl px-3 py-2 text-sm ds-ink data-[highlighted]:bg-[var(--ds-accent-soft)] cursor-pointer"
                 >
                   <span className="min-w-0 truncate font-medium">{entry.title}</span>
-                  <span className="shrink-0 text-xs font-medium aero-muted">
-                    {entry.branchName}
-                  </span>
+                  <span className="shrink-0 text-xs font-medium ds-muted">{entry.branchName}</span>
                 </CommandItem>
               ))}
             </CommandGroup>
