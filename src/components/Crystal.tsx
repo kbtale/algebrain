@@ -48,7 +48,7 @@ function Materials({ id }: { id: string }) {
         <stop offset="1" stopColor="#bcf422" stopOpacity="0" />
       </radialGradient>
       <pattern id={id + 'grid'} width="112" height="60" patternUnits="userSpaceOnUse">
-        <path d="M0 0 112 60M112 0 0 60" stroke="var(--grid)" fill="none" opacity=".62" />
+        <path d="M0 0 112 60M112 0 0 60" stroke="var(--ds-grid)" fill="none" opacity=".62" />
       </pattern>
       <radialGradient id={id + 'fade'}>
         <stop offset=".5" stopColor="white" />
@@ -186,7 +186,7 @@ export function Crystal({
   ];
   return (
     <svg
-      className="crystal"
+      className="ds-crystal"
       viewBox="0 0 760 610"
       role="img"
       aria-label={

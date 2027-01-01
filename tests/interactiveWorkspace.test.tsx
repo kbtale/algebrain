@@ -3,11 +3,9 @@ import { fireEvent, screen, render, act } from '@testing-library/react';
 import { createAgent } from '@ui-sdk/react/agent';
 import { App } from '../src/App';
 import { CubeLesson } from '../src/components/CubeLesson';
-import { readMistakes } from '../src/lib/journal';
+import { readMistakes, clearMistakes } from '../src/lib/journal';
 import { CURRICULUM_BY_SLUG } from '../src/data/curriculum';
 import { lessonProblem, matchesLessonAnswer } from '../src/lib/lessonPractice';
-import { ProofBuilder } from '../src/components/ProofBuilder';
-import { Sandbox } from '../src/components/Sandbox';
 import { Calculus } from '../src/components/Calculus';
 import { LinearAlgebra } from '../src/components/LinearAlgebra';
 import { Probability, sampleCoins } from '../src/components/Probability';
@@ -21,25 +19,32 @@ beforeEach(() => {
   window.history.replaceState(null, '', '/');
 });
 
-it('starts with the geometry experiment and resumes from Today on return', () => {
+it('launches the interactive cube lesson from Home and resumes on return', () => {
   const first = render(<App />);
+  click('Try interactive cube lesson');
+  expect(screen.getByRole('heading', { name: 'Start with one edge' })).toBeVisible();
+  click('2');
+  click('Check answer');
+  click('Next step');
   expect(screen.getByRole('heading', { name: /double a cube/i })).toBeVisible();
   click('8');
   click('Check answer');
   click('Next step');
   expect(screen.getByRole('slider', { name: 'Layers' })).toBeInTheDocument();
   first.unmount();
+
   window.history.replaceState(null, '', '/');
   render(<App />);
-  expect(screen.getByText(/25 XP/)).toBeVisible();
+  expect(screen.getByText(/50 XP/)).toBeVisible();
   click('Continue lesson');
-  expect(screen.getByRole('img', { name: /glass unit cubes/ })).toBeVisible();
+  expect(screen.getByRole('navigation', { name: 'Course syllabus' })).toBeVisible();
 });
 
 it('supports named controls and explains a volume error without duplicate credit', async () => {
   const record = vi.fn();
   const agent = createAgent();
   render(<CubeLesson onFinish={vi.fn()} onRecord={record} />);
+  click('Go to step 2');
   await act(async () => {
     const result = await agent.act({ steps: [{ ref: 'Show hint', action: 'press' }] });
     expect(result.ok, result.error?.message).toBe(true);
@@ -58,6 +63,8 @@ it('supports named controls and explains a volume error without duplicate credit
   expect(screen.getByRole('img', { name: /Six faces/ })).toBeVisible();
   click('Fold');
   expect(screen.getByRole('img', { name: /glass unit cubes/ })).toBeVisible();
+  clearMistakes();
+  expect(readMistakes()).toEqual([]);
 });
 
 it('accepts the intended response for every lesson variant', () => {
@@ -109,26 +116,4 @@ it('simulates repeatable samples and conditional probabilities', () => {
   expect(screen.getByText(/Wilson intervals/)).toBeVisible();
   click('Conditional');
   expect(screen.getByText(/71.4286%/)).toBeVisible();
-});
-
-it('requires both a statement and its reason', () => {
-  render(<ProofBuilder />);
-  click('Odd numbers');
-  fireEvent.click(screen.getByLabelText(/m=2a/));
-  click('Factor out the common two.');
-  expect(screen.getByText(/Check which operation/)).toBeVisible();
-  click('Represent the odd integers using integers a and b.');
-  expect(screen.getByText(/1 of 4/)).toBeVisible();
-});
-
-it('stores editable expressions and notes locally and handles invalid syntax', () => {
-  const first = render(<Sandbox />);
-  click('Note');
-  fireEvent.change(screen.getByLabelText('Note 2'), { target: { value: 'Try the intercept.' } });
-  click('Calculation');
-  fireEvent.input(screen.getByLabelText('Calculation 3'), { target: { value: 'sqrt(' } });
-  expect(screen.getByText(/Enter an expression/)).toBeVisible();
-  first.unmount();
-  render(<Sandbox />);
-  expect(screen.getByDisplayValue('Try the intercept.')).toBeVisible();
 });

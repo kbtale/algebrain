@@ -1,8 +1,9 @@
-import { useState, useRef, useEffect } from 'react';
-import { Button } from '@ui-sdk/react/button';
+import { useEffect, useRef, useState } from 'react';
 import { Choice, Range } from './Controls';
-import { Plot, show, type Coordinates } from './Plot';
 import { MathBlock } from './MathBlock';
+import { Plot, show, type Coordinates } from './Plot';
+import { ActionButton } from './ui/ActionButton';
+import { Surface } from './ui/Surface';
 
 const types = ['Line', 'Parabola', 'Reciprocal', 'Sine'] as const;
 type Family = (typeof types)[number];
@@ -32,7 +33,9 @@ export function Functions({ initial = 'Parabola' }: { initial?: Family }) {
   const [stage, setStage] = useState(3);
   const animation = useRef(0);
   const [frame, setFrame] = useState(3);
+
   useEffect(() => () => cancelAnimationFrame(animation.current), []);
+
   function transition(target: number, animate = false) {
     cancelAnimationFrame(animation.current);
     setStage(target);
@@ -52,10 +55,12 @@ export function Functions({ initial = 'Parabola' }: { initial?: Family }) {
     }
     animation.current = requestAnimationFrame(tick);
   }
+
   const interpolate = (step: number) => Math.max(0, Math.min(1, frame - step));
-  const gain = +(1 + (a - 1) * interpolate(0)).toFixed(3),
-    shift = +(h * interpolate(1)).toFixed(3),
-    offset = +(k * interpolate(2)).toFixed(3);
+  const gain = +(1 + (a - 1) * interpolate(0)).toFixed(3);
+  const shift = +(h * interpolate(1)).toFixed(3);
+  const offset = +(k * interpolate(2)).toFixed(3);
+
   const f = (x: number) => {
     const t = x - shift;
     return (
@@ -70,32 +75,31 @@ export function Functions({ initial = 'Parabola' }: { initial?: Family }) {
       offset
     );
   };
+
   const roots = zeros(family, gain, shift, offset);
   const intersections = zeros(family, gain, shift, offset - level);
   const points: Coordinates[] = roots.map((x) => [x, 0]);
   if (compare) intersections.forEach((x) => points.push([x, level]));
-  const variable = shift ? '(x' + (shift < 0 ? '+' : '-') + Math.abs(shift) + ')' : 'x';
+
+  const variable = shift ? `(x${shift < 0 ? '+' : '-'}${Math.abs(shift)})` : 'x';
   const body =
     family === 'Line'
       ? variable
       : family === 'Sine'
-        ? '\\sin ' + variable
+        ? `\\sin ${variable}`
         : family === 'Reciprocal'
-          ? '\\frac{1}{' + variable + '}'
-          : variable + '^2';
-  const expression =
-    'y=' +
-    (gain === 1 ? '' : gain === -1 ? '-' : gain) +
-    body +
-    (offset > 0 ? '+' : '') +
-    (offset || '');
+          ? `\\frac{1}{${variable}}`
+          : `${variable}^2`;
+  const expression = `y=${gain === 1 ? '' : gain === -1 ? '-' : gain}${body}${offset > 0 ? '+' : ''}${offset || ''}`;
+
   function describe(values: number[], y: number) {
     if (gain === 0) return y === offset ? 'Every point in the domain' : 'None';
     return [...new Set(values.map(show))].join(', ') || 'None';
   }
+
   return (
-    <div className="pair lab">
-      <div className="stack">
+    <div className="ds-lab-grid">
+      <div className="space-y-4">
         <Choice
           items={types}
           value={family}
@@ -105,7 +109,9 @@ export function Functions({ initial = 'Parabola' }: { initial?: Family }) {
           }}
           label="Function family"
         />
-        <MathBlock display expression={expression} className="lab-equation" />
+        <Surface variant="formula" className="py-3">
+          <MathBlock display expression={expression} className="ds-lab-equation" />
+        </Surface>
         <Range
           label="a · vertical scale"
           value={a}
@@ -139,9 +145,10 @@ export function Functions({ initial = 'Parabola' }: { initial?: Family }) {
             transition(3);
           }}
         />
-        <div className="row">
-          <Button
-            className="secondary"
+        <div className="flex flex-wrap gap-2">
+          <ActionButton
+            variant="secondary"
+            size="sm"
             onClick={(event) => transition((stage + 1) % 4, event.detail > 0)}
           >
             {
@@ -149,10 +156,15 @@ export function Functions({ initial = 'Parabola' }: { initial?: Family }) {
                 stage
               ]
             }
-          </Button>
-          <Button className="secondary" aria-pressed={compare} onClick={() => setCompare(!compare)}>
+          </ActionButton>
+          <ActionButton
+            variant="secondary"
+            size="sm"
+            aria-pressed={compare}
+            onClick={() => setCompare(!compare)}
+          >
             Compare
-          </Button>
+          </ActionButton>
         </div>
         {compare && (
           <Range
@@ -165,24 +177,25 @@ export function Functions({ initial = 'Parabola' }: { initial?: Family }) {
           />
         )}
       </div>
-      <div className="stack">
+      <div className="ds-lab-visual space-y-3">
         <Plot
           curves={compare ? [f, () => level] : [f]}
-          label={family + ' graph, ' + expression}
+          label={`${family} graph, ${expression}`}
           marks={points}
         >
           {family === 'Reciprocal' && gain !== 0 && (
             <path
-              d={'M' + shift + ' -7v14 M-10 ' + offset + 'h20'}
-              stroke="var(--trace)"
+              d={`M${shift} -7v14 M-10 ${offset}h20`}
+              stroke="var(--ds-trace)"
               strokeWidth=".06"
               strokeDasharray=".2 .2"
             />
           )}
         </Plot>
-        <div aria-live="polite">
+        <div aria-live="polite" className="space-y-1 text-sm ds-muted">
           <p>
-            <strong>{family === 'Sine' ? 'Visible roots' : 'Roots'}</strong> · {describe(roots, 0)}
+            <strong className="ds-ink">{family === 'Sine' ? 'Visible roots' : 'Roots'}</strong> ·{' '}
+            {describe(roots, 0)}
           </p>
           {family === 'Line' && (
             <p>
@@ -197,8 +210,8 @@ export function Functions({ initial = 'Parabola' }: { initial?: Family }) {
           {family === 'Reciprocal' && (
             <p>
               {gain
-                ? 'Asymptotes x = ' + shift + ' and y = ' + offset
-                : 'Undefined at x = ' + shift}
+                ? `Asymptotes x = ${shift} and y = ${offset}`
+                : `Undefined at x = ${shift}`}
             </p>
           )}
           {compare && (

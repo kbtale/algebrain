@@ -32,18 +32,18 @@ export function Plot({
     return path;
   }
   return (
-    <svg role="img" aria-label={label} className="plot" viewBox="-310 -224 620 448">
+    <svg role="img" aria-label={label} className="ds-plot" viewBox="-310 -224 620 448">
       {seq(17).map((i) => (
         <g
           key={i}
-          stroke={i === 8 ? 'var(--aero-ink-muted)' : 'var(--grid)'}
+          stroke={i === 8 ? 'var(--ds-ink-muted)' : 'var(--ds-grid)'}
           strokeWidth={i === 8 ? 1.6 : 0.8}
         >
-          <path d={'M' + (i - 8) * 36 + ' -224v448 M-310 ' + (i - 8) * 36 + 'h620'} />
+          <path d={`M${(i - 8) * 36} -224v448 M-310 ${(i - 8) * 36}h620`} />
         </g>
       ))}
       {[-4, -2, 2, 4].map((n) => (
-        <g fill="var(--aero-ink-muted)" fontSize="16" key={n}>
+        <g fill="var(--ds-ink-muted)" fontSize="16" key={n}>
           <text x={n * 36} y="20" textAnchor="middle">
             {show((n * extent) / 6)}
           </text>
@@ -52,12 +52,12 @@ export function Plot({
           </text>
         </g>
       ))}
-      <g transform={'scale(' + scale + ' ' + -scale + ')'}>{children}</g>
+      <g transform={`scale(${scale} ${-scale})`}>{children}</g>
       {curves.map((f, i) => (
         <path
           key={i}
           d={trace(f)}
-          stroke={['var(--graph)', 'var(--trace)', '#d17700'][i % 3]}
+          stroke={['var(--ds-graph)', 'var(--ds-trace)', '#d17700'][i % 3]}
           fill="none"
           strokeWidth={i === 0 ? 4.4 : 3}
           strokeDasharray={i ? '9 5' : undefined}
@@ -70,8 +70,8 @@ export function Plot({
           cx={x * scale}
           cy={-y * scale}
           r="6"
-          fill="var(--aero-ink)"
-          stroke="var(--aero-surface)"
+          fill="var(--ds-ink)"
+          stroke="var(--ds-surface)"
           strokeWidth="2.5"
         />
       ))}

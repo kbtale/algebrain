@@ -1,15 +1,18 @@
 import { useMemo, useState } from 'react';
-import { Button } from '@ui-sdk/react/button';
-import { ChevronRight } from 'lucide-react';
+import { ArrowRight, ChevronRight } from 'lucide-react';
 import type { BranchItem } from '../data/branches';
 import { CURRICULUM_BY_SLUG, type CurriculumTrack } from '../data/curriculum';
-import { getBranchCompletionPercent, masteryLevelLabel, type MasteryState } from '../lib/mastery';
 import { pluralize } from '../lib/format';
+import { getBranchCompletionPercent, masteryLevelLabel, type MasteryState } from '../lib/mastery';
+import { ActionButton } from './ui/ActionButton';
+import { ActionRow } from './ui/ActionRow';
+import { FilterChips } from './ui/FilterChips';
+import { Surface } from './ui/Surface';
 
 interface SkillTreeViewProps {
   mastery: MasteryState;
   branches: BranchItem[];
-  onOpenBranch: (branch: BranchItem, id?: string) => void;
+  onOpenBranch: (branch: BranchItem, sectionId?: string) => void;
 }
 
 const TIER_META: Array<{ tier: 1 | 2 | 3 | 4; label: string; subtitle: string }> = [
@@ -27,12 +30,12 @@ const TIER_META: Array<{ tier: 1 | 2 | 3 | 4; label: string; subtitle: string }>
   },
 ];
 
-const TRACKS: Array<'All' | CurriculumTrack> = [
-  'All',
-  'Traditional',
-  'Integrated',
-  'AP / Honors',
-  'CS & Applied',
+const TRACK_OPTIONS: Array<{ value: 'All' | CurriculumTrack; label: string }> = [
+  { value: 'All', label: 'All tracks' },
+  { value: 'Traditional', label: 'Traditional' },
+  { value: 'Integrated', label: 'Integrated' },
+  { value: 'AP / Honors', label: 'AP / Honors' },
+  { value: 'CS & Applied', label: 'CS & Applied' },
 ];
 
 export function SkillTreeView({ mastery, branches, onOpenBranch }: SkillTreeViewProps) {
@@ -62,101 +65,103 @@ export function SkillTreeView({ mastery, branches, onOpenBranch }: SkillTreeView
   const focusedBranch = focusedSlug ? (branchBySlug.get(focusedSlug) ?? null) : null;
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="space-y-1">
-          <h2 className="text-lg font-bold aero-ink">Knowledge atlas</h2>
-          <div className="flex flex-wrap items-center gap-3 text-xs aero-muted">
-            <span className="inline-flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-full bg-[#0284c7]" aria-hidden="true" />
-              Selected
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-full bg-amber-500" aria-hidden="true" />
-              Prerequisite
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-full bg-teal-600" aria-hidden="true" />
-              Unlocks
-            </span>
-            {focusedBranch && (
-              <span className="font-semibold aero-accent tabular-nums">
-                {focusedBranch.name}:{' '}
-                {pluralize(focusedRelations.prereqs.size, 'prerequisite', 'prerequisites')},{' '}
-                {focusedRelations.unlocks.size} unlocked
-              </span>
-            )}
-          </div>
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex flex-wrap items-center gap-4 text-xs font-semibold ds-muted">
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-full bg-[#0058d6]" aria-hidden="true" />
+            Selected
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-full bg-amber-500" aria-hidden="true" />
+            Prerequisite
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-full bg-teal-600" aria-hidden="true" />
+            Unlocks
+          </span>
         </div>
 
-        <div className="flex flex-wrap gap-1.5">
-          {TRACKS.map((track) => (
-            <Button
-              key={track}
-              onClick={() => {
-                setSelectedTrack(track);
-                setFocusedSlug(
-                  branches.find(
-                    (b) => track === 'All' || CURRICULUM_BY_SLUG[b.slug]?.track === track,
-                  )?.slug ?? null,
-                );
-              }}
-              className={`min-h-11 rounded-xl px-3.5 py-2 text-xs font-semibold cursor-pointer ${
-                selectedTrack === track ? 'aero-btn-primary' : 'aero-btn-glass'
-              }`}
-            >
-              {track}
-            </Button>
-          ))}
-        </div>
+        <FilterChips
+          ariaLabel="Filter skill map by track"
+          options={TRACK_OPTIONS}
+          value={selectedTrack}
+          onChange={(track) => {
+            setSelectedTrack(track);
+            setFocusedSlug(
+              branches.find(
+                (b) => track === 'All' || CURRICULUM_BY_SLUG[b.slug]?.track === track,
+              )?.slug ?? null,
+            );
+          }}
+        />
       </div>
 
       {focusedBranch && (
-        <section className="atlas">
-          <div className="connections incoming">
-            <BranchLines count={focusedRelations.prereqs.size} />
-            {[...focusedRelations.prereqs].map((slug) => (
-              <Button key={slug} className="secondary" onClick={() => setFocusedSlug(slug)}>
-                {branchBySlug.get(slug)?.name}
-              </Button>
-            ))}
-            {!focusedRelations.prereqs.size && <span>Start here</span>}
+        <section className="space-y-4">
+          <div className="ds-atlas">
+            <div className="ds-atlas-col">
+              <div className="text-xs font-bold ds-warning">Prerequisites</div>
+              {[...focusedRelations.prereqs].map((slug) => (
+                <ActionButton
+                  key={slug}
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setFocusedSlug(slug)}
+                >
+                  {branchBySlug.get(slug)?.name}
+                </ActionButton>
+              ))}
+              {focusedRelations.prereqs.size === 0 && (
+                <span className="text-xs font-semibold ds-muted">Entry point</span>
+              )}
+            </div>
+
+            <Surface variant="card" className="space-y-3 p-5 text-center">
+              <div className="text-lg font-extrabold ds-ink">{focusedBranch.name}</div>
+              <div className="text-xs font-semibold ds-muted tabular-nums">
+                {getBranchCompletionPercent(mastery, focusedBranch.slug)}% progress
+              </div>
+              <ActionButton variant="primary" onClick={() => onOpenBranch(focusedBranch)}>
+                Open course
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </ActionButton>
+            </Surface>
+
+            <div className="ds-atlas-col">
+              <div className="text-xs font-bold ds-success">Unlocks</div>
+              {[...focusedRelations.unlocks].map((slug) => (
+                <ActionButton
+                  key={slug}
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setFocusedSlug(slug)}
+                >
+                  {branchBySlug.get(slug)?.name}
+                </ActionButton>
+              ))}
+              {focusedRelations.unlocks.size === 0 && (
+                <span className="text-xs font-semibold ds-muted">Capstone branch</span>
+              )}
+            </div>
           </div>
-          <div className="atlas-origin">
-            <Button className="primary" onClick={() => onOpenBranch(focusedBranch)}>
-              {focusedBranch.name} <ChevronRight />
-            </Button>
-            <strong>{getBranchCompletionPercent(mastery, focusedBranch.slug)}% progress</strong>
-          </div>
-          <div className="connections outgoing">
-            <BranchLines count={focusedRelations.unlocks.size} />
-            {[...focusedRelations.unlocks].map((slug) => (
-              <Button key={slug} className="secondary" onClick={() => setFocusedSlug(slug)}>
-                {branchBySlug.get(slug)?.name}
-              </Button>
-            ))}
-            {!focusedRelations.unlocks.size && <span>End of this path</span>}
-          </div>
-          <div className="atlas-sections division">
-            {CURRICULUM_BY_SLUG[focusedBranch.slug].chapters
+
+          <Surface variant="card" className="grid divide-y ds-divider p-2 sm:grid-cols-2 sm:divide-y-0">
+            {CURRICULUM_BY_SLUG[focusedBranch.slug]?.chapters
               .flatMap((c) => c.sections)
               .map((lesson) => (
-                <Button
+                <ActionRow
                   key={lesson.id}
-                  className="list-row"
+                  title={lesson.title}
+                  subtitle={masteryLevelLabel(mastery.sections[lesson.id]?.level ?? 0)}
                   onClick={() => onOpenBranch(focusedBranch, lesson.id)}
-                >
-                  <span>
-                    {lesson.title}
-                    <small>{masteryLevelLabel(mastery.sections[lesson.id]?.level ?? 0)}</small>
-                  </span>
-                  <ChevronRight size={17} />
-                </Button>
+                />
               ))}
-          </div>
+          </Surface>
         </section>
       )}
-      <div className="space-y-4">
+
+      <div className="space-y-5">
         {TIER_META.map(({ tier, label, subtitle }) => {
           const tierBranches = visibleBranches.filter(
             (b) => CURRICULUM_BY_SLUG[b.slug]?.tier === tier,
@@ -164,10 +169,10 @@ export function SkillTreeView({ mastery, branches, onOpenBranch }: SkillTreeView
           if (tierBranches.length === 0) return null;
 
           return (
-            <section key={tier} className="aero-pane rounded-2xl p-4 sm:p-5">
-              <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2 border-b aero-divider pb-2.5">
-                <h3 className="text-sm font-bold aero-ink">{label}</h3>
-                <p className="text-xs aero-muted">{subtitle}</p>
+            <Surface key={tier} variant="subtle" className="p-4 sm:p-5">
+              <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2 border-b ds-divider pb-2.5">
+                <h2 className="text-sm font-bold ds-ink">{label}</h2>
+                <p className="text-xs ds-muted">{subtitle}</p>
               </div>
 
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
@@ -180,22 +185,22 @@ export function SkillTreeView({ mastery, branches, onOpenBranch }: SkillTreeView
                   const sectionCount =
                     curriculum?.chapters.reduce((sum, ch) => sum + ch.sections.length, 0) ?? 0;
 
-                  let surfaceClass = 'aero-surface border aero-row-btn';
+                  let surfaceClass = 'ds-card';
                   let relationLabel: string | null = null;
                   let relationClass = '';
 
                   if (isFocused) {
-                    surfaceClass = 'aero-tinted border ring-2 ring-[#0284c7]/45';
+                    surfaceClass = 'ds-tinted ring-2 ring-[#0058d6]/45';
                     relationLabel = 'Selected';
-                    relationClass = 'aero-accent';
+                    relationClass = 'ds-accent';
                   } else if (isPrereq) {
-                    surfaceClass = 'aero-callout-amber border ring-2 ring-amber-500/40';
+                    surfaceClass = 'ds-callout-warning ring-2 ring-amber-500/40';
                     relationLabel = 'Prerequisite';
-                    relationClass = 'aero-amber-text';
+                    relationClass = 'ds-warning';
                   } else if (isUnlocked) {
-                    surfaceClass = 'aero-callout-emerald border ring-2 ring-teal-500/40';
+                    surfaceClass = 'ds-callout-success ring-2 ring-teal-500/40';
                     relationLabel = 'Unlocks';
-                    relationClass = 'aero-emerald';
+                    relationClass = 'ds-success';
                   }
 
                   return (
@@ -204,30 +209,25 @@ export function SkillTreeView({ mastery, branches, onOpenBranch }: SkillTreeView
                       type="button"
                       onClick={() => {
                         setFocusedSlug(branch.slug);
-                        document.querySelector('.atlas')?.scrollIntoView({ block: 'start' });
+                        document.querySelector('.ds-atlas')?.scrollIntoView?.({ block: 'nearest' });
                       }}
-                      className={`flex min-h-20 min-w-0 flex-col justify-between rounded-xl p-3.5 text-left transition-[border-color,background-color,box-shadow] duration-150 cursor-pointer ${surfaceClass}`}
+                      className={`ds-card-interactive flex min-h-20 min-w-0 flex-col justify-between rounded-xl p-3.5 text-left ${surfaceClass}`}
                     >
                       <div className="flex w-full items-start justify-between gap-2">
                         <div className="min-w-0">
-                          <div className="text-[11px] font-medium aero-muted">
+                          <div className="text-[11px] font-semibold ds-muted">
                             {relationLabel ? (
-                              <span className={`font-semibold ${relationClass}`}>
-                                {relationLabel}
-                              </span>
+                              <span className={`font-bold ${relationClass}`}>{relationLabel}</span>
                             ) : (
                               (curriculum?.track ?? 'Core')
                             )}
                           </div>
-                          <div className="mt-0.5 text-sm font-bold aero-ink">{branch.name}</div>
+                          <div className="mt-0.5 text-sm font-bold ds-ink">{branch.name}</div>
                         </div>
-                        <ChevronRight
-                          className="mt-1 h-4 w-4 shrink-0 aero-muted"
-                          aria-hidden="true"
-                        />
+                        <ChevronRight className="mt-1 h-4 w-4 shrink-0 ds-muted" aria-hidden="true" />
                       </div>
-                      <div className="mt-2 text-xs aero-muted tabular-nums">
-                        {pluralize(chapterCount, 'chapter', 'chapters')},{' '}
+                      <div className="mt-2 text-xs ds-muted tabular-nums">
+                        {pluralize(chapterCount, 'chapter', 'chapters')} ·{' '}
                         {pluralize(sectionCount, 'lesson', 'lessons')} ·{' '}
                         {getBranchCompletionPercent(mastery, branch.slug)}%
                       </div>
@@ -235,30 +235,10 @@ export function SkillTreeView({ mastery, branches, onOpenBranch }: SkillTreeView
                   );
                 })}
               </div>
-            </section>
+            </Surface>
           );
         })}
       </div>
     </div>
-  );
-}
-
-function BranchLines({ count }: { count: number }) {
-  return (
-    <svg aria-hidden="true" className="branch-lines" viewBox="0 0 100 100" preserveAspectRatio="none">
-      {Array.from({ length: Math.max(count, 1) }, (_, i) => {
-        const y = (100 * (i + 0.5)) / Math.max(count, 1);
-        return (
-          <path
-            key={i}
-            d={'M0 50 C52 50 48 ' + y + ' 100 ' + y}
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            vectorEffect="non-scaling-stroke"
-          />
-        );
-      })}
-    </svg>
   );
 }

@@ -30,6 +30,14 @@ export function recordMistake(mistake: Mistake) {
   }
 }
 
+export function clearMistakes() {
+  try {
+    localStorage.removeItem(key);
+  } catch {
+    return;
+  }
+}
+
 export function advice(sectionId: string, problem: LessonProblem, answer: string) {
   if (!problem.choices) {
     const value = Number(problem.expectedAnswer);

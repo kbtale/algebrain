@@ -1,11 +1,17 @@
-export function AlgebrainLogo() {
+interface AlgebrainLogoProps {
+  size?: number;
+}
+
+export function AlgebrainLogo({ size = 34 }: AlgebrainLogoProps) {
   return (
     <img
       src={import.meta.env.BASE_URL + 'favicon.svg'}
-      width={48}
-      height={48}
+      width={size}
+      height={size}
       alt=""
-      className="brand-mark"
+      loading="eager"
+      decoding="sync"
+      className="ds-brand-mark"
     />
   );
 }

@@ -1,12 +1,13 @@
-import { recordMistake, advice } from '../lib/journal';
 import { useState, type FormEvent } from 'react';
-import { Button } from '@ui-sdk/react/button';
 import { Field, FieldLabel } from '@ui-sdk/react/field';
 import { Input } from '@ui-sdk/react/input';
 import { CheckCircle2, XCircle } from 'lucide-react';
-import { lessonProblem, matchesLessonAnswer } from '../lib/lessonPractice';
 import type { LessonSection } from '../data/curriculum';
+import { advice, recordMistake } from '../lib/journal';
+import { lessonProblem, matchesLessonAnswer } from '../lib/lessonPractice';
 import { MathBlock } from './MathBlock';
+import { ActionButton } from './ui/ActionButton';
+import { Surface } from './ui/Surface';
 
 interface PracticeSolverProps {
   branchSlug: string;
@@ -73,60 +74,63 @@ export function PracticeSolver({
   }
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-baseline justify-between gap-3 border-b aero-divider pb-3">
+    <div className="ds-prose space-y-5">
+      <div className="flex flex-wrap items-baseline justify-between gap-3 border-b ds-divider pb-3">
         <div>
-          <h3 className="text-lg font-bold aero-ink">{problem.topic}</h3>
-          <p className="text-xs aero-muted">{branchName}</p>
+          <h2 className="text-lg font-bold ds-ink">{problem.topic}</h2>
+          <p className="text-xs font-medium ds-muted">{branchName}</p>
         </div>
 
-        <div className="flex items-center gap-4 text-xs font-semibold tabular-nums aero-muted">
+        <div className="flex items-center gap-4 text-xs font-semibold tabular-nums ds-muted">
           <span>
-            Streak <strong className="aero-ink">{streak}</strong>
+            Streak <strong className="ds-ink">{streak}</strong>
           </span>
           <span>
-            Solved <strong className="aero-emerald">{solvedCount}</strong>
+            Solved <strong className="ds-success">{solvedCount}</strong>
           </span>
         </div>
       </div>
 
-      <div className="aero-tinted rounded-2xl border p-5">
-        <p className="text-sm font-semibold aero-ink">{problem.prompt}</p>
-        <div className="aero-surface mt-3 overflow-x-auto rounded-xl border px-4 py-3 text-center aero-ink">
+      <Surface variant="tinted" className="space-y-3 p-5">
+        <p className="text-sm font-semibold ds-ink">{problem.prompt}</p>
+        <Surface variant="formula" className="py-3">
           <MathBlock expression={problem.formula} display className="text-lg" />
-        </div>
-      </div>
+        </Surface>
+      </Surface>
 
-      <form onSubmit={handleSubmit} className="space-y-3">
+      <form onSubmit={handleSubmit} className="space-y-4">
         {problem.choices ? (
-          <div className="stack">
-            {problem.choices.map((choice) => (
-              <Button
-                key={choice}
-                className="secondary"
-                disabled={status === 'correct'}
-                aria-pressed={choice === answer}
-                onClick={() => {
-                  setAnswer(choice);
-                  setStatus('idle');
-                }}
-              >
-                {choice}
-              </Button>
-            ))}
-            <div className="row">
-              <Button className="primary" type="submit" disabled={!answer}>
+          <div className="space-y-3">
+            <div className="grid gap-2">
+              {problem.choices.map((choice) => (
+                <ActionButton
+                  key={choice}
+                  variant="secondary"
+                  disabled={status === 'correct'}
+                  aria-pressed={choice === answer}
+                  className="justify-start whitespace-normal text-left leading-snug py-3"
+                  onClick={() => {
+                    setAnswer(choice);
+                    setStatus('idle');
+                  }}
+                >
+                  {choice}
+                </ActionButton>
+              ))}
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <ActionButton type="submit" variant="primary" disabled={!answer}>
                 Check answer
-              </Button>
-              <Button className="secondary" onClick={loadNextProblem}>
+              </ActionButton>
+              <ActionButton type="button" variant="secondary" onClick={loadNextProblem}>
                 New problem
-              </Button>
+              </ActionButton>
             </div>
           </div>
         ) : (
           <Field name="practice-answer">
-            <FieldLabel className="block text-sm font-semibold aero-ink">Answer</FieldLabel>
-            <div className="mt-1.5 flex flex-wrap gap-2.5">
+            <FieldLabel className="block text-sm font-bold ds-ink">Answer</FieldLabel>
+            <div className="mt-2 flex flex-wrap gap-2.5">
               <Input
                 value={answer}
                 onValueChange={(val) => {
@@ -138,99 +142,93 @@ export function PracticeSolver({
                 placeholder="Enter a number or fraction…"
                 autoComplete="off"
                 spellCheck={false}
-                className="aero-input min-h-11 min-w-52 flex-1 rounded-xl px-4 py-2 text-base font-medium sm:text-sm"
+                className="ds-input min-w-52 flex-1"
               />
-              <Button
-                type="submit"
-                className="aero-btn-primary min-h-11 rounded-xl px-5 py-2 text-sm font-semibold cursor-pointer"
-              >
+              <ActionButton type="submit" variant="primary">
                 Check answer
-              </Button>
-              <Button
-                type="button"
-                onClick={loadNextProblem}
-                className="aero-btn-glass min-h-11 rounded-xl px-4 py-2 text-sm font-semibold cursor-pointer"
-              >
+              </ActionButton>
+              <ActionButton type="button" variant="secondary" onClick={loadNextProblem}>
                 New problem
-              </Button>
+              </ActionButton>
             </div>
           </Field>
         )}
       </form>
 
       {status === 'correct' && (
-        <div
+        <Surface
+          variant="success"
           role="status"
           aria-live="polite"
-          className="aero-callout-emerald flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-4"
+          className="flex flex-wrap items-center justify-between gap-3 p-4"
         >
           <div className="flex items-center gap-2 text-sm font-semibold">
-            <CheckCircle2 className="h-5 w-5 shrink-0 aero-emerald" aria-hidden="true" />
+            <CheckCircle2 className="h-5 w-5 shrink-0 ds-success" aria-hidden="true" />
             Correct. Equivalent to {problem.expectedAnswer}.
           </div>
-          <Button
-            onClick={loadNextProblem}
-            className="aero-btn-primary min-h-11 rounded-xl px-4 py-2 text-xs font-semibold cursor-pointer"
-          >
+          <ActionButton variant="primary" size="sm" onClick={loadNextProblem}>
             Next problem
-          </Button>
-        </div>
+          </ActionButton>
+        </Surface>
       )}
 
       {status === 'incorrect' && (
-        <div
+        <Surface
+          variant="danger"
           role="alert"
           aria-live="polite"
-          className="aero-callout-rose flex items-start gap-2.5 rounded-2xl border p-4 text-sm"
+          className="flex items-start gap-2.5 p-4 text-sm"
         >
-          <XCircle className="mt-0.5 h-5 w-5 shrink-0 aero-rose-text" aria-hidden="true" />
+          <XCircle className="mt-0.5 h-5 w-5 shrink-0 ds-danger" aria-hidden="true" />
           <span>Try again. {advice(section.id, problem, answer)}</span>
-        </div>
+        </Surface>
       )}
 
       <div className="flex flex-wrap items-center gap-2">
-        <Button
+        <ActionButton
+          variant="secondary"
+          size="sm"
           disabled={hintLevel >= 2}
           onClick={() => setHintLevel((lvl) => (lvl < 2 ? ((lvl + 1) as 1 | 2) : 2))}
-          className="aero-btn-glass min-h-11 rounded-xl px-4 py-2 text-xs font-semibold disabled:opacity-50 cursor-pointer"
         >
           {hintLevel === 0
             ? 'Show strategy hint'
             : hintLevel === 1
               ? 'Show setup hint'
               : 'All hints shown'}
-        </Button>
+        </ActionButton>
 
-        <Button
+        <ActionButton
+          variant="ghost"
+          size="sm"
           onClick={() => setShowSolution((prev) => !prev)}
-          className="aero-btn-glass min-h-11 rounded-xl px-4 py-2 text-xs font-semibold cursor-pointer"
         >
           {showSolution ? 'Hide derivation' : 'Show derivation'}
-        </Button>
+        </ActionButton>
       </div>
 
       {hintLevel >= 1 && (
         <div className="space-y-2">
-          <div className="aero-callout-amber rounded-xl border p-3.5 text-sm">
-            <strong className="aero-amber-text">Strategy hint: </strong>
+          <Surface variant="warning" className="p-3.5 text-sm">
+            <strong className="ds-warning">Strategy hint: </strong>
             {problem.hints[0]}
-          </div>
+          </Surface>
           {hintLevel >= 2 && (
-            <div className="aero-callout-amber rounded-xl border p-3.5 text-sm">
-              <strong className="aero-amber-text">Setup hint: </strong>
+            <Surface variant="warning" className="p-3.5 text-sm">
+              <strong className="ds-warning">Setup hint: </strong>
               {problem.hints[1]}
-            </div>
+            </Surface>
           )}
         </div>
       )}
 
       {showSolution && (
-        <section className="space-y-3 border-t aero-divider pt-4">
-          <h4 className="text-sm font-semibold aero-ink">Worked derivation</h4>
-          <ol className="space-y-2 text-sm aero-ink">
+        <section className="space-y-3 border-t ds-divider pt-4">
+          <h3 className="text-sm font-bold ds-ink">Worked derivation</h3>
+          <ol className="space-y-2 text-sm ds-ink">
             {problem.steps.map((step, index) => (
               <li key={step} className="flex items-start gap-2.5">
-                <span className="aero-tinted aero-accent mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-xs font-bold tabular-nums">
+                <span className="ds-tinted mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-xs font-bold ds-accent tabular-nums">
                   {index + 1}
                 </span>
                 <span>{step}</span>
@@ -238,8 +236,8 @@ export function PracticeSolver({
             ))}
           </ol>
           <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
-            <span className="text-xs font-medium aero-emerald">{problem.mentalNote}</span>
-            <span className="text-sm font-bold aero-emerald">Answer: {problem.expectedAnswer}</span>
+            <span className="text-xs font-medium ds-success">{problem.mentalNote}</span>
+            <span className="text-sm font-bold ds-success">Answer: {problem.expectedAnswer}</span>
           </div>
         </section>
       )}

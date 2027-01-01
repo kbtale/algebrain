@@ -5,47 +5,72 @@ import { App } from '../src/App';
 describe('Algebrain application shell', () => {
   beforeEach(() => {
     window.localStorage.clear();
-    window.history.replaceState(null, '', '/?tab=courses');
+    window.history.replaceState(null, '', '/');
   });
 
-  it('renders a skip link, logo mark, Courses heading, and all 29 branches with KaTeX', () => {
+  it('opens on Home with starter tracks, skip link, logo, and 4 clear destinations', () => {
     render(<App />);
     const skipLink = screen.getByRole('link', { name: 'Skip to main content' });
     expect(skipLink).toHaveAttribute('href', '#main-content');
-    expect(screen.getByRole('heading', { level: 1, name: 'Courses' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Home' })).toBeInTheDocument();
     expect(document.querySelectorAll('img[src$="favicon.svg"]').length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByRole('button', { name: 'All (29)' })).toBeInTheDocument();
-    expect(screen.getByText('Fundamentals of Math')).toBeInTheDocument();
-    expect(screen.getByText('Game Theory')).toBeInTheDocument();
-    expect(document.querySelectorAll('.katex').length).toBeGreaterThan(20);
+
+    const nav = screen.getByRole('navigation', { name: 'Workspace' });
+    expect(within(nav).getByRole('button', { name: 'Home' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    expect(within(nav).getByRole('button', { name: 'Courses' })).toBeInTheDocument();
+    expect(within(nav).getByRole('button', { name: 'Practice' })).toBeInTheDocument();
+    expect(within(nav).getByRole('button', { name: 'Review' })).toBeInTheDocument();
+
+    expect(screen.getByRole('heading', { name: 'Choose where to begin' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Find my level' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Try interactive cube lesson' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Up next' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Needs review' })).toBeInTheDocument();
   });
 
-  it('filters branches by learning pathway', () => {
+  it('launches the interactive cube lesson from Home with breadcrumb and tabs intact', () => {
     render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: 'Try interactive cube lesson' }));
+    expect(screen.getByRole('navigation', { name: 'Breadcrumb' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Start with one edge' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Lesson' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Practice' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Geometry lab' })).toBeInTheDocument();
+  });
+
+  it('filters branches by learning pathway in Courses', () => {
+    window.history.replaceState(null, '', '/?tab=courses');
+    render(<App />);
+    expect(screen.getByRole('heading', { level: 1, name: 'Courses' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'All (29)' })).toBeInTheDocument();
+    expect(document.querySelectorAll('.katex').length).toBeGreaterThan(20);
+
     fireEvent.click(screen.getByRole('button', { name: 'Calculus & Analysis (4)' }));
     expect(screen.getByText('AP Calculus BC')).toBeInTheDocument();
     expect(screen.queryByText('Game Theory')).not.toBeInTheDocument();
   });
 
-  it('navigates across Courses, Mental math, Practice, and Notebook with aria-current', () => {
+  it('navigates across Home, Courses, Practice, and Review with 1:1 headings', () => {
     render(<App />);
+    const nav = screen.getByRole('navigation', { name: 'Workspace' });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Today' }));
-    const mentalBtn = screen.getAllByRole('button', { name: 'Mental math' })[0];
-    fireEvent.click(mentalBtn);
-    expect(screen.getByRole('button', { name: 'Practice' })).toHaveAttribute(
+    fireEvent.click(within(nav).getByRole('button', { name: 'Practice' }));
+    expect(within(nav).getByRole('button', { name: 'Practice' })).toHaveAttribute(
       'aria-current',
       'page',
     );
-    expect(screen.getByRole('heading', { level: 1, name: 'Mental math' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Practice' })).toBeInTheDocument();
     expect(
       screen.getByRole('heading', { name: 'Squaring Numbers Ending in 5' }),
     ).toBeInTheDocument();
 
-    const practiceBtn = screen.getAllByRole('button', { name: 'Practice' })[0];
-    fireEvent.click(practiceBtn);
-    expect(practiceBtn).toHaveAttribute('aria-current', 'page');
-    expect(screen.getByRole('heading', { level: 1, name: 'Practice' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('tab', { name: /Flashcards/i }));
+    const cardArticle = screen.getByText(/Fast mental formula for squaring/i).closest('article');
+    expect(cardArticle).not.toBeNull();
+    expect(cardArticle!.querySelectorAll('.katex').length).toBeGreaterThan(0);
     fireEvent.click(screen.getByRole('button', { name: 'Reveal answer' }));
     expect(screen.getByRole('button', { name: 'Good' })).toBeInTheDocument();
 
@@ -55,19 +80,24 @@ describe('Algebrain application shell', () => {
     fireEvent.click(screen.getByRole('button', { name: /Submit exam/i }));
     expect(screen.getByText('Mock exam report')).toBeInTheDocument();
 
-    const notebookBtn = screen.getAllByRole('button', { name: 'Notebook' })[0];
-    fireEvent.click(notebookBtn);
-    expect(notebookBtn).toHaveAttribute('aria-current', 'page');
-    expect(screen.getByRole('heading', { level: 1, name: 'Notebook' })).toBeInTheDocument();
-    expect(screen.getByText('No reviews due.')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('tab', { name: 'Focus timer' }));
-    expect(screen.getByRole('button', { name: 'Start timer' })).toBeInTheDocument();
+    fireEvent.click(within(nav).getByRole('button', { name: 'Review' }));
+    expect(within(nav).getByRole('button', { name: 'Review' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    expect(screen.getByRole('heading', { level: 1, name: 'Review' })).toBeInTheDocument();
+    expect(screen.getByText('Nothing to review yet')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('tab', { name: /Bookmarks & notes/i }));
+    expect(screen.getByText('No saved lessons or notes yet')).toBeInTheDocument();
   });
 
-  it('opens the Branch Explorer with breadcrumb, deep lesson, and practice solver', () => {
+  it('opens the master-detail Branch Explorer with persistent syllabus, lesson, and practice solver', () => {
+    window.history.replaceState(null, '', '/?tab=courses');
     render(<App />);
     fireEvent.click(screen.getByText('Linear Algebra with Computer Science Applications'));
     expect(screen.getByRole('navigation', { name: 'Breadcrumb' })).toBeInTheDocument();
+    expect(screen.getByRole('navigation', { name: 'Course syllabus' })).toBeInTheDocument();
     expect(
       screen.getByRole('heading', {
         level: 1,
@@ -76,9 +106,9 @@ describe('Algebrain application shell', () => {
     ).toBeInTheDocument();
     expect(screen.getByText('Why it works')).toBeInTheDocument();
     expect(screen.getByText('Mental speed trick')).toBeInTheDocument();
-    expect(screen.getByText('Conceptual walkthrough')).toBeInTheDocument();
+    expect(screen.getByText('Walkthrough')).toBeInTheDocument();
     expect(screen.getByText('Common pitfalls')).toBeInTheDocument();
-    expect(screen.getByText('Worked derivation')).toBeInTheDocument();
+    expect(screen.getByText('Worked example')).toBeInTheDocument();
     expect(screen.getByText('Concept check')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Challenge' }));
@@ -100,27 +130,39 @@ describe('Algebrain application shell', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Courses' })).toBeInTheDocument();
   });
 
-  it('switches to the Skill tree view', () => {
+  it('switches to the Skill map view', () => {
+    window.history.replaceState(null, '', '/?tab=courses');
     render(<App />);
-    fireEvent.click(screen.getByRole('button', { name: 'Knowledge atlas' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Skill map' }));
     expect(screen.getByText('Tier 1: Foundations')).toBeInTheDocument();
     expect(screen.getByText('Tier 4: Advanced')).toBeInTheDocument();
   });
 
-  it('restores workspace destination from URL query params including legacy study-tools', () => {
-    window.history.replaceState(null, '', '/?tab=mental-math');
+  it('maps legacy URL query params cleanly into the 4 destinations', () => {
+    window.history.replaceState(null, '', '/?tab=today');
     const first = render(<App />);
-    expect(screen.getByRole('heading', { level: 1, name: 'Mental math' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Home' })).toBeInTheDocument();
     first.unmount();
 
-    window.history.replaceState(null, '', '/?tab=study-tools');
-    render(<App />);
+    window.history.replaceState(null, '', '/?tab=mental-math');
+    const second = render(<App />);
     expect(screen.getByRole('heading', { level: 1, name: 'Practice' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Mental math' })).toHaveAttribute('data-selected');
+    second.unmount();
+
+    window.history.replaceState(null, '', '/?tab=study-tools');
+    const third = render(<App />);
+    expect(screen.getByRole('heading', { level: 1, name: 'Practice' })).toBeInTheDocument();
+    third.unmount();
+
+    window.history.replaceState(null, '', '/?tab=notebook');
+    render(<App />);
+    expect(screen.getByRole('heading', { level: 1, name: 'Review' })).toBeInTheDocument();
   });
 
   it('toggles high-clarity display and dark theme settings', async () => {
     render(<App />);
-    fireEvent.click(screen.getAllByRole('button', { name: 'Display settings' })[0]);
+    fireEvent.click(screen.getByRole('button', { name: 'Display settings' }));
     const switches = await screen.findAllByRole('switch', { hidden: true });
     fireEvent.click(switches[0]);
     expect(document.documentElement.dataset.highClarity).toBe('true');
